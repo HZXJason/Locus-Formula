@@ -1,0 +1,3 @@
+Typical := (H + L + C) / 3;
+Weighted: SUM(Typical * V, 0) / SUM(V, 0);
+Deviation: C - Weighted;

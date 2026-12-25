@@ -1,0 +1,4 @@
+PriorHigh: REF(HHV(H, 20), 1);
+PriorLow: REF(LLV(L, 20), 1);
+Above: C > PriorHigh;
+Below: C < PriorLow;

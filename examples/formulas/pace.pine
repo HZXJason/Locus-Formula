@@ -1,0 +1,5 @@
+//@version=6
+indicator("Smoothed distance", overlay = false)
+period = input.int(8, "Lookback", minval = 1)
+distance(x, n) => x - ta.ema(x, n)
+plot(distance(close, period), "Distance")

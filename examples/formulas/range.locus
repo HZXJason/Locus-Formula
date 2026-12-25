@@ -1,0 +1,3 @@
+TrueRange: TR;
+Wilder: ATR(14);
+Expansion: TrueRange / REF(Wilder, 1);

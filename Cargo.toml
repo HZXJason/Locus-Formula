@@ -1,0 +1,47 @@
+[workspace]
+members = ["web", "python"]
+resolver = "2"
+
+[workspace.package]
+rust-version = "1.100"
+license = "MPL-2.0"
+repository = "https://github.com/HZXJason/Locus-Formula"
+
+[package]
+name = "locus-formula"
+version = "0.1.0-alpha.2"
+edition = "2021"
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://github.com/HZXJason/Locus-Formula/blob/main/docs/rust.md"
+description = "Embeddable formula compiler and streaming indicator engine"
+publish = false
+include = ["src/**", "examples/**", "tests/**", "benches/**", "*.md", "scripts/**", "NOTICE", "THIRD_PARTY*", "DEPENDENCIES.md", "LICENSE", "docs/**"]
+
+[features]
+default = []
+cli = ["dep:csv", "dep:libc"]
+
+[[bin]]
+name = "locus-formula"
+path = "src/bin/cli.rs"
+required-features = ["cli"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+chrono-tz = { version = "0.10", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+libc = { version = "0.2", optional = true }
+thiserror = "2"
+regex = "1"
+sha2 = "0.10"
+csv = { version = "1.4", optional = true }
+
+[profile.release]
+strip = "debuginfo"
+
+[[bench]]
+name = "engine"
+harness = false

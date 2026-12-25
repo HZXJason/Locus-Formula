@@ -1,0 +1,3 @@
+Difference: EMA(C, 12) - EMA(C, 26);
+Signal: EMA(Difference, 9);
+Histogram: Difference - Signal;

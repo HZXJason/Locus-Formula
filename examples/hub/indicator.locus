@@ -1,0 +1,3 @@
+Length := INPUT(3, 2, 12, 1, "Range window");
+Envelope: IF(BARPOS + 1 >= Length, HHV(H, Length) - LLV(L, Length), NA), #3973b8, LINETHICK2;
+Body: ABS(C - O), #d88e26;

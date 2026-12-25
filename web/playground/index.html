@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark light">
+  <title>Locus Formula · Playground</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M0 25 10 5h6L6 25zm10 0L20 5h6L16 25zm10 0 6-12 6 12z"/></svg>Locus Formula</div>
+    <nav>
+      <span class="active" data-en="Playground" data-zh="实验室"></span>
+      <button id="docs"><span data-en="Docs" data-zh="使用指南"></span></button>
+      <a href="https://github.com/HZXJason/Locus" rel="noopener noreferrer" target="_blank">
+        Locus Desktop <i data-icon="external"></i>
+      </a>
+    </nav>
+    <div class="tools">
+      <button id="locale"><i data-icon="world"></i><span data-en="中文" data-zh="EN"></span></button>
+      <button id="theme" class="icon" aria-label="Light / dark"><i data-icon="sun"></i></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="card left" aria-label="Formula editor">
+    <div class="toolbar">
+      <div class="picker"><i data-icon="file"></i><span id="selected"></span><i data-icon="down"></i>
+        <select id="examples" aria-label="Example"></select>
+      </div>
+      <div class="tools">
+        <button id="copy" class="icon" aria-label="Copy formula"><i data-icon="copy"></i></button>
+        <button id="run" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter">
+          <i data-icon="play"></i><span data-en="Run" data-zh="运行"></span><kbd>⌘ ↵</kbd>
+        </button>
+        <button id="cancel" hidden><i data-icon="stop"></i><span data-en="Cancel" data-zh="取消"></span></button>
+      </div>
+    </div>
+    <div id="editor">
+      <pre id="gutter" aria-hidden="true"></pre>
+      <pre id="highlight" aria-hidden="true"></pre>
+      <textarea id="source" maxlength="32768" aria-label="Formula" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+    </div>
+    <div class="meta">
+      <button id="hint"><i data-icon="book"></i><span data-en="Syntax" data-zh="语法"></span></button>
+      <span id="location"></span><span id="language">Locus DSL</span>
+    </div>
+    <button id="error" hidden role="alert"></button>
+    <div class="settings">
+      <div class="row"><h2><i data-icon="sliders"></i><span data-en="Parameters" data-zh="参数"></span></h2>
+        <button id="defaults"><i data-icon="reset"></i><span data-en="Defaults" data-zh="默认值"></span></button>
+      </div>
+      <div id="inputs"></div>
+    </div>
+    <button id="sdk"><i data-icon="code"></i><span data-en="Use in Python or Rust" data-zh="接入 Python 或 Rust"></span><i data-icon="right"></i></button>
+  </section>
+  <section class="card right" aria-label="Results">
+    <div class="toolbar">
+      <div class="tabs">
+        <button id="showChart" aria-pressed="true"><i data-icon="chart"></i><span data-en="Chart" data-zh="图表"></span></button>
+        <button id="showTable" aria-pressed="false"><i data-icon="table"></i><span data-en="Values" data-zh="数值"></span></button>
+      </div>
+      <div class="info"><span data-en="Synthetic OHLCV" data-zh="合成 OHLCV"></span><span class="interval">5m</span></div>
+    </div>
+    <div id="view">
+      <div id="plot">
+        <div class="quote">
+          <strong id="price">—</strong><span id="change"></span>
+          <span id="ohlc"></span>
+        </div>
+        <div id="legend"></div>
+        <div class="canvas"><canvas id="chart" aria-label="Candlesticks and numeric plots. Select Values for a table."></canvas></div>
+      </div>
+      <div id="rows" tabindex="0" hidden><table><thead></thead><tbody></tbody></table></div>
+      <div id="empty" hidden></div>
+    </div>
+    <div class="replay">
+      <div class="row">
+        <h2><i data-icon="clock"></i><span data-en="Bar replay" data-zh="逐根回放"></span></h2>
+        <span id="state"></span>
+      </div>
+      <div class="timeline"><input id="seek" aria-label="Closed bars" type="range" min="1" max="168" value="96"><output id="position" for="seek"></output></div>
+      <div class="row" id="buttons">
+        <button class="icon framed" id="reset" aria-label="Reset replay"><i data-icon="reset"></i></button>
+        <button class="framed" id="step"><i data-icon="step"></i><span data-en="Next bar" data-zh="下一根"></span></button>
+        <button class="framed" id="preview"><i data-icon="eye"></i><span data-en="Preview" data-zh="预览"></span></button>
+        <button class="framed" id="close"><i data-icon="check"></i><span data-en="Close bar" data-zh="确认收盘"></span></button>
+        <button class="framed" id="verify" aria-haspopup="dialog"><i data-icon="verify"></i><span data-en="Verify" data-zh="验证"></span></button>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <div id="status" role="status" aria-live="polite"></div>
+  <span><i data-icon="chip"></i><span data-en="WebAssembly · Runs locally" data-zh="WebAssembly · 本地运行"></span></span>
+</footer>
+<dialog id="guide">
+  <div class="toolbar"><h2 id="heading"></h2><button id="dismiss" class="icon" aria-label="Close dialog"><i data-icon="x"></i></button></div>
+  <div class="body">
+    <div class="tabs">
+      <button data-tab="replay" data-en="Replay" data-zh="回放"></button>
+      <button data-tab="verify" data-en="Verify" data-zh="验证"></button>
+      <button data-tab="language" data-en="Syntax" data-zh="语法"></button>
+      <button data-tab="python">Python</button>
+      <button data-tab="rust">Rust</button>
+      <button data-tab="rights" data-en="Notices" data-zh="授权声明"></button>
+    </div>
+    <p id="explain"></p>
+    <pre id="sample"></pre>
+    <button id="copySample" class="framed"><i data-icon="copy"></i><span data-en="Copy code" data-zh="复制代码"></span></button>
+  </div>
+</dialog>
+<dialog id="evidence" aria-labelledby="evidenceTitle">
+  <div class="toolbar">
+    <h2 id="evidenceTitle"><i data-icon="verify"></i><span data-en="Replay verification" data-zh="回放验证"></span></h2>
+    <button id="dismissEvidence" class="icon" aria-label="Close dialog"><i data-icon="x"></i></button>
+  </div>
+  <div class="body">
+    <div id="result"><strong id="verdict"></strong><span id="checked"></span></div>
+    <p id="summary"></p>
+    <div id="paths"></div>
+    <div id="manual"></div>
+    <p class="scope" data-en="These checks cover numeric values on this sample. Other prices and tick sequences can behave differently." data-zh="仅比较这段样本的数值输出。更换行情或更新顺序后，结果可能不同。"></p>
+    <div class="row">
+      <button class="framed" id="details" aria-expanded="false" aria-controls="json"><i data-icon="down"></i><span data-en="View evidence" data-zh="查看证据"></span></button>
+      <button class="framed" id="copyJSON"><i data-icon="copy"></i><span data-en="Copy JSON" data-zh="复制 JSON"></span></button>
+    </div>
+    <pre id="json" hidden tabindex="0"></pre>
+  </div>
+</dialog>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

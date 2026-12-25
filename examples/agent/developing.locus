@@ -1,0 +1,3 @@
+Five := REQUEST("", "5", C, "LIVE");
+Avg: MA(C, 4);
+Above: IF(BARPOS >= 4, Avg > Five, NA);

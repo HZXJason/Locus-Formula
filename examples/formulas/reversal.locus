@@ -1,0 +1,3 @@
+LongTail := MIN(O, C) - L;
+TailShare: LongTail / (H - L);
+Pattern: TailShare > 0.6 AND C > O;

@@ -1,0 +1,16 @@
+{
+  "name": "locus-formula-web",
+  "version": "0.1.0-alpha.2",
+  "type": "module",
+  "private": true,
+  "license": "MPL-2.0",
+  "homepage": "https://github.com/HZXJason/Locus-Formula",
+  "repository": { "type": "git", "url": "git+https://github.com/HZXJason/Locus-Formula.git", "directory": "web" },
+  "exports": { ".": { "types": "./index.d.ts", "import": "./index.js" } },
+  "scripts": {
+    "build": "./build.sh",
+    "test": "node --test test.mjs",
+    "browser": "node browser.mjs",
+    "bench": "node bench.mjs"
+  }
+}

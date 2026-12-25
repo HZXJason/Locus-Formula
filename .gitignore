@@ -1,0 +1,12 @@
+/target/
+/dist/
+.venv*/
+__pycache__/
+*.py[cod]
+_native*.so
+_native*.pyd
+/web/pkg/
+/web/node_modules/
+.DS_Store
+.ipynb_checkpoints/
+/web/dist/

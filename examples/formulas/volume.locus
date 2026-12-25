@@ -1,0 +1,3 @@
+Baseline := REF(MA(V, 16), 1);
+RelativeVolume: V / Baseline;
+Unusual: RelativeVolume > 2;

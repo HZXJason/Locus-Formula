@@ -1,0 +1,5 @@
+Length := INPUT(20, 2, 100, 1, "Lookback");
+Mid: MA(C, Length);
+Width := 2 * STDEV(C, Length);
+Upper: Mid + Width;
+Lower: Mid - Width;

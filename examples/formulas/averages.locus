@@ -1,0 +1,3 @@
+Simple: MA(C, 12);
+Exponential: EMA(C, 12);
+Weighted: WMA(C, 12);

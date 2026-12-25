@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "id": "example-fixture/envelope-width",
+  "version": "1.0.0",
+  "submissionId": "00000000-0000-4000-8000-000000000001",
+  "name": {
+    "en": "Envelope width",
+    "zh": "区间宽度"
+  },
+  "summary": {
+    "en": "Compare the range of several candles with the current body.",
+    "zh": "对比多根波动区间和当前实体宽度。"
+  },
+  "usage": {
+    "en": "Choose a window from two to twelve bars. The body appears immediately. The range needs a full window. Both lines can move before confirmation.",
+    "zh": "设置两至十二根的窗口。实体宽度立即显示，区间宽度需完整窗口。两条线在盘中均可能变化。"
+  },
+  "author": {
+    "github": "example-fixture",
+    "name": "Fictional fixture",
+    "homepage": "https://github.com/example-fixture"
+  },
+  "contributors": [],
+  "license": "MIT",
+  "origin": "original",
+  "sourceUrl": "",
+  "rights": true,
+  "category": "volatility",
+  "tags": [
+    "width",
+    "range"
+  ],
+  "type": "indicator",
+  "placement": "SUB_PANE",
+  "minClient": "0.4.5",
+  "language": 1,
+  "dependencies": [],
+  "capabilities": [
+    "series"
+  ],
+  "params": [
+    {
+      "key": "length",
+      "defaultValue": 3
+    }
+  ],
+  "outputs": [
+    {
+      "key": "envelope",
+      "plotType": "LINE",
+      "defaultColor": "#3973b8",
+      "lineWidth": 1.6
+    },
+    {
+      "key": "body",
+      "plotType": "LINE",
+      "defaultColor": "#d88e26",
+      "lineWidth": 1.5
+    }
+  ],
+  "updated": "2026-12-25",
+  "changes": {
+    "en": "Set up a synthetic fixture.",
+    "zh": "建立合成样本。"
+  },
+  "sourceSha256": "5faf8c9e584d84d681ab7ba9d0b4a1293f351292941f3e133b55917e68199870",
+  "previewSha256": null
+}

@@ -1,0 +1,25 @@
+[package]
+name = "locus-formula-python"
+version = "0.1.0-alpha.2"
+edition = "2021"
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+# This extension is tested by importing the wheel into CPython. A native
+# libtest executable would require the Python embedding libraries.
+test = false
+doctest = false
+
+[dependencies]
+locus-formula = { path = ".." }
+numpy = "0.30"
+pyo3 = { version = "0.30", features = ["abi3-py39"] }
+serde_json = "1.0"
+
+[build-dependencies]
+pyo3-build-config = { version = "0.30", features = ["resolve-config"] }

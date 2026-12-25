@@ -1,0 +1,35 @@
+[build-system]
+requires = ["maturin>=1.16,<2"]
+build-backend = "maturin"
+
+[project]
+name = "locus-formula"
+dynamic = ["version"]
+description = "Streaming indicator formulas for Python, powered by the Locus Formula Rust engine"
+readme = "python/README.md"
+license = "MPL-2.0"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY*"]
+requires-python = ">=3.9"
+
+[project.urls]
+Homepage = "https://github.com/HZXJason/Locus-Formula"
+Repository = "https://github.com/HZXJason/Locus-Formula"
+Documentation = "https://github.com/HZXJason/Locus-Formula/blob/main/python/README.md"
+Issues = "https://github.com/HZXJason/Locus-Formula/issues"
+
+[project.optional-dependencies]
+numpy = ["numpy>=1.23"]
+pandas = ["numpy>=1.23", "pandas>=2.0"]
+
+[tool.maturin]
+manifest-path = "python/Cargo.toml"
+python-source = "python"
+module-name = "locus_formula._native"
+bindings = "pyo3"
+locked = true
+strip = true
+
+[tool.maturin.sbom]
+# A generated Rust SBOM embeds local path identifiers. The accompanying
+# dependency inventory is maintained separately in DEPENDENCIES.md.
+rust = false

@@ -1,0 +1,4 @@
+Fast: EMA(C, 9);
+Slow: EMA(C, 21);
+Up: CROSS(Fast, Slow);
+Down: CROSSDOWN(Fast, Slow);

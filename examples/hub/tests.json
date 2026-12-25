@@ -1,0 +1,71 @@
+{
+  "fixture": "wave-v1",
+  "checks": [
+    {
+      "output": "body",
+      "bar": 0,
+      "value": 0.0,
+      "tolerance": 1e-09
+    },
+    {
+      "output": "envelope",
+      "bar": 2,
+      "value": 0.85,
+      "tolerance": 1e-09
+    },
+    {
+      "output": "body",
+      "bar": 2,
+      "value": 0.01,
+      "tolerance": 1e-09
+    },
+    {
+      "output": "envelope",
+      "bar": 65,
+      "value": 1.1,
+      "tolerance": 1e-09
+    },
+    {
+      "output": "body",
+      "bar": 65,
+      "value": 0.0,
+      "tolerance": 1e-09
+    },
+    {
+      "output": "envelope",
+      "bar": 95,
+      "value": 0.0,
+      "tolerance": 1e-09
+    },
+    {
+      "output": "body",
+      "bar": 95,
+      "value": 0.0,
+      "tolerance": 1e-09
+    },
+    {
+      "output": "envelope",
+      "bar": 96,
+      "value": 5.08,
+      "tolerance": 1e-09
+    },
+    {
+      "output": "body",
+      "bar": 96,
+      "value": 4.67,
+      "tolerance": 1e-09
+    },
+    {
+      "output": "envelope",
+      "bar": 255,
+      "value": 1.63,
+      "tolerance": 1e-09
+    },
+    {
+      "output": "body",
+      "bar": 255,
+      "value": 0.01,
+      "tolerance": 1e-09
+    }
+  ]
+}
