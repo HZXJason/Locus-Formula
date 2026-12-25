@@ -169,7 +169,11 @@ async function check(url, offline) {
     await evaluate('document.querySelector("[data-tab=rust]").click()');
     assert.match(await evaluate('get("sample").textContent'), /Engine::with_inputs/);
     await evaluate('document.querySelector("[data-tab=rights]").click()');
-    assert.match(await evaluate('get("sample").textContent'), /Third-party material/);
+    const shown = await evaluate('get("sample").textContent');
+    for (const name of ["NOTICE", "LICENSE", "THIRD_PARTY_NOTICES.txt"]) {
+      const source = readFileSync(new URL("../" + name, import.meta.url), "utf8");
+      assert.ok(source.trim() && shown.includes(source), "Missing or incomplete " + name);
+    }
     await click("dismiss");
     await click("theme");
     await click("locale");
