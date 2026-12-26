@@ -53,7 +53,7 @@ impl StateGraph {
             // Projection must retain or discard an entire loop, including
             // guards, jumps and the staged values after the last live Phi.
             if let IrOp::Repeat(Repeat::Open { len, .. }) = op {
-                for j in i + 1..i + usize::from(len) {
+                for j in i + 1..i + len as usize {
                     if whole_loop
                         || matches!(ops[j], IrOp::Repeat(Repeat::Check(_) | Repeat::End { .. }))
                     {
@@ -64,7 +64,7 @@ impl StateGraph {
             }
             if !whole_loop {
                 if let IrOp::Repeat(Repeat::Next { target, .. }) = op {
-                    deps[usize::from(target)].push(i);
+                    deps[target as usize].push(i);
                 }
             }
             if let IrOp::Store { previous, src } = op {
@@ -76,7 +76,7 @@ impl StateGraph {
                 // Even retaining only the first result needs all later
                 // evaluations that might supply next bar's committed sample.
                 if let Some((Some(owner), _)) = op.window(ops) {
-                    deps[usize::from(owner)].push(i);
+                    deps[owner as usize].push(i);
                 }
                 // A nested object can outlive its constructor only through
                 // a retained root. A type declaration can be shared across
@@ -119,13 +119,13 @@ impl StateGraph {
                         change,
                         Change::Array(crate::formula::parser::lists::edits::Edit::Slice { .. })
                     ) {
-                        slices[usize::from(list.root)] = true;
+                        slices[list.root as usize] = true;
                     }
                     for changed in change.writes(list) {
                         if !captured {
                             continue;
                         }
-                        let root = usize::from(changed.root);
+                        let root = changed.root as usize;
                         last_write[root] = Some(i);
                         if slices[root]
                             || matches!(
@@ -150,10 +150,10 @@ impl StateGraph {
         let mut retain_rows = |edges: &mut Vec<usize>, root: usize, scope: u16, pool: Reg| {
             pending.push(pool);
             while let Some(pool) = pending.pop() {
-                if visited[usize::from(pool)] == root + 1 {
+                if visited[pool as usize] == root + 1 {
                     continue;
                 }
-                visited[usize::from(pool)] = root + 1;
+                visited[pool as usize] = root + 1;
                 edges.extend(record_edits.get(&(scope, pool)).copied());
                 if let Some(next) = children.get(&pool) {
                     pending.extend(next);
@@ -179,11 +179,11 @@ impl StateGraph {
                 Kind::Archive(a) => {
                     // Retain the backing cells whenever their owner survives
                     // projection. The descriptor is allocated after the owner.
-                    deps[usize::from(a.owner)].push(root);
+                    deps[a.owner as usize].push(root);
                     if let Some(pool) = a.pool.filter(|_| a.field.is_none()) {
                         let IrOp::List {
                             scope: owner_scope, ..
-                        } = ops[usize::from(a.owner)]
+                        } = ops[a.owner as usize]
                         else {
                             unreachable!("archive owner")
                         };

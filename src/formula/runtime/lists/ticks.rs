@@ -61,7 +61,7 @@ pub(super) struct Pending {
     lists: Box<[TickList]>,
     pools: Box<[Pool]>,
     direct: usize,
-    moved: Vec<u16>,
+    moved: Vec<u32>,
     forwarded: Vec<usize>,
     plan: collections::Plan,
 }
@@ -93,7 +93,7 @@ impl Pending {
                 IrOp::List {
                     kind: Kind::TickReferences(pool),
                     ..
-                } => Some(usize::from(pool)),
+                } => Some(pool as usize),
                 _ => continue,
             };
             lists.push(TickList::new(root, pool, ring, true));
@@ -201,8 +201,8 @@ impl Pending {
         }
         let moved = &mut self.moved;
         if self.direct < self.lists.len() {
-            moved.resize(bank.rings.len(), u16::MAX);
-            moved.fill(u16::MAX);
+            moved.resize(bank.rings.len(), u32::MAX);
+            moved.fill(u32::MAX);
             self.plan.begin(bank, &mut self.lists, continuing);
             // Promote direct selectors first. A chosen list may contain
             // handles whose rows are about to be compacted below.

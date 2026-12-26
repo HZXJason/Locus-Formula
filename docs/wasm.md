@@ -13,7 +13,7 @@ web/build.sh
 node --test web/test.mjs
 ```
 
-Open **web/dist/index.html** directly. This self-contained document includes the WASM binary, worker, UI, project notice and dependency notices. Copying that single file to another local directory works. Use **Docs → Notices** to inspect the rights statements. A [prebuilt offline package](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.2/Locus-Formula-Playground.zip) includes the notices and Rust library inventory. Keep them with the page when distributing it.
+Open **web/dist/index.html** directly. This self-contained document includes the WASM binary, worker, UI, project notice and dependency notices. Copying that single file to another local directory works. Use **Docs → Notices** to inspect the rights statements. A [prebuilt offline package](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.3/Locus-Formula-Playground.zip) includes the notices and Rust library inventory. Keep them with the page when distributing it.
 
 The generated wasm-bindgen declarations reference `Symbol.dispose`. Use TypeScript 5.2 or newer with the disposable library declarations. The public wrappers expose `dispose()`. Call it when a program or stream is no longer needed.
 

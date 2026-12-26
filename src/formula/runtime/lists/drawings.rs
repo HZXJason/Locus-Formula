@@ -106,6 +106,8 @@ impl Timeline {
 #[derive(Clone, Copy)]
 pub(super) struct Clock<'a> {
     pub(super) times: &'a Timeline,
+    pub(super) endpoint_loops: &'a [bool],
+    pub(super) loop_steps: usize,
     pub(super) index: usize,
     pub(super) time: i64,
 }
@@ -254,7 +256,7 @@ impl Ring {
         regs: &[f64],
         clock: Clock<'_>,
     ) -> Option<()> {
-        let value = |r: u16| regs[r as usize];
+        let value = |r: u32| regs[r as usize];
         let optional = |r: Port| r.get().map(value);
         // A missing coordinate can be filled in later. Other invalid
         // coordinates still reject the whole edit, including style.
@@ -423,7 +425,7 @@ impl Ring {
     }
 
     pub(super) fn drawing_read(&self, query: Query, cells: &[f64], regs: &[f64]) -> Option<f64> {
-        let value = |r: u16| regs[r as usize];
+        let value = |r: u32| regs[r as usize];
         Some(match query {
             Query::Count => self.len as f64,
             Query::Key(r) => {

@@ -57,8 +57,8 @@ impl TargetText {
                 span.col,
             )
         };
-        let mut selected = vec![false; usize::from(root) + 1];
-        selected[usize::from(root)] = true;
+        let mut selected = vec![false; root as usize + 1];
+        selected[root as usize] = true;
         for i in (0..selected.len()).rev() {
             if !selected[i] {
                 continue;
@@ -86,7 +86,7 @@ impl TargetText {
                 Bar(BarField::Property(_)) => {}
                 _ => return Err(fail()),
             }
-            op.inputs(|r| selected[usize::from(*r)] = true);
+            op.inputs(|r| selected[*r as usize] = true);
         }
         let mut remap = vec![0; selected.len()];
         let mut steps = Vec::new();
@@ -96,7 +96,7 @@ impl TargetText {
                 continue;
             }
             let mut op = c.ops[i];
-            op.inputs(|r| *r = remap[usize::from(*r)]);
+            op.inputs(|r| *r = remap[*r as usize]);
             remap[i] = steps.len() as Reg;
             let step = match op {
                 Const(v) if c.scalars.get(i as Reg) == Scalar::Text && v.value().is_finite() => {
@@ -145,13 +145,13 @@ impl TargetText {
                     src,
                     ..
                 })) => {
-                    step = self.0.get(usize::from(*src));
+                    step = self.0.get(*src as usize);
                 }
                 Some(Step::Op(IrOp::Text {
                     op: super::strings::Op::Symbol(SymbolOp::Inherit),
                     arg: Some(id),
                     ..
-                })) => step = self.0.get(usize::from(*id)),
+                })) => step = self.0.get(*id as usize),
                 _ => return false,
             }
         }
@@ -184,8 +184,8 @@ impl TargetText {
                     }
                 }
                 Step::Op(IrOp::Text { op, src, arg }) => {
-                    let a = regs[usize::from(*src)];
-                    let b = arg.map(|r| regs[usize::from(r)]);
+                    let a = regs[*src as usize];
+                    let b = arg.map(|r| regs[r as usize]);
                     match op.eval(a, b, &regs, |v| dict.read(v))? {
                         Value::Text(s) => dict.id(s.into())?,
                         Value::Numeric(n) => n,

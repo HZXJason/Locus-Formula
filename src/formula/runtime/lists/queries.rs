@@ -23,7 +23,7 @@ impl Ring {
         regs: &[f64],
         text: &mut super::Frame<'_>,
     ) -> Option<f64> {
-        let read = |r: u16| regs[usize::from(r)];
+        let read = |r: u32| regs[r as usize];
         Some(match query {
             Query::Snapshot { .. } => self.len as f64,
             Query::Path {
@@ -37,7 +37,7 @@ impl Ring {
                 if when.is_some_and(|r| !is_truthy(read(r))) {
                     return None;
                 }
-                let pool = &rings[usize::from(records.root)];
+                let pool = &rings[records.root as usize];
                 let mut coords = Vec::with_capacity(self.len * if dual { 3 } else { 2 });
                 for id in self.elements(cells) {
                     let value = |field: Option<u16>| {

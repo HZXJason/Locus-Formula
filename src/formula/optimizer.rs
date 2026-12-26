@@ -6,6 +6,95 @@ use std::collections::HashMap;
 mod feedback;
 use feedback::StateGraph;
 
+/// Extra endpoint work is safe for explicitly last-bar regions and for
+/// temporary calculations that cannot change a later candle. Follow the same
+/// dependencies as the optimizer, including aliases and delayed feedback.
+pub(super) fn endpoint_loops(program: &super::CompiledFormula) -> Box<[bool]> {
+    use super::parser::{BarStatus, BinaryOp, Repeat, DEFAULT_LOOP_STEPS};
+    let ops = &program.ops;
+    if !program
+        .header
+        .as_ref()
+        .and_then(|h| h.max_last_bar_steps)
+        .is_some_and(|n| n > DEFAULT_LOOP_STEPS)
+        || !ops
+            .iter()
+            .any(|op| matches!(op, IrOp::Repeat(Repeat::Open { .. })))
+    {
+        return Box::default();
+    }
+    // A true bit proves this gate is false on every non-last candle.
+    // Nested IF branches lower to selects with a false fallback.
+    let mut off = vec![false; ops.len()];
+    let mut roots = Vec::new();
+    for (i, op) in ops.iter().enumerate() {
+        off[i] = match *op {
+            IrOp::Const(x) => !super::parser::is_truthy(x.value()),
+            IrOp::Bar(BarField::State(BarStatus::Last)) => true,
+            IrOp::Binary {
+                op: BinaryOp::And | BinaryOp::AndThen,
+                lhs,
+                rhs,
+            } => off[lhs as usize] || off[rhs as usize],
+            IrOp::Binary {
+                op: BinaryOp::Or | BinaryOp::OrElse,
+                lhs,
+                rhs,
+            } => off[lhs as usize] && off[rhs as usize],
+            IrOp::If {
+                cond,
+                then_r,
+                else_r,
+            } => off[else_r as usize] && (off[cond as usize] || off[then_r as usize]),
+            _ => false,
+        };
+        // Bar fields are inputs, even when their warm-up needs a full prefix.
+        if matches!(op, IrOp::Bar(_)) {
+            continue;
+        }
+        if op.history_cost() != (0, 0, false)
+            || matches!(
+                op,
+                IrOp::ListWrite { .. }
+                    | IrOp::Store { .. }
+                    | IrOp::Scan { .. }
+                    | IrOp::EmitEvent { .. }
+                    | IrOp::Raise { .. }
+                    | IrOp::RequestCheck { .. }
+            )
+        {
+            roots.push(i as Reg);
+        }
+    }
+    let carried = StateGraph::new(ops).expect("loop graph").reachable(&roots);
+    let mut eligible = vec![false; ops.len()];
+    let mut ordinary_end = 0;
+    let mut pc = 0;
+    while pc < ops.len() {
+        if let IrOp::Repeat(Repeat::Open { when, len, .. }) = ops[pc] {
+            eligible[pc] = when.is_some_and(|r| off[r as usize]);
+            if carried[pc] && !eligible[pc] {
+                ordinary_end = pc + len as usize;
+            }
+            pc += len as usize;
+        } else {
+            pc += 1;
+        }
+    }
+    // A pure loop ahead of a stateful one can still change its outcome by
+    // spending the shared ordinary quota. Only the pure suffix is independent.
+    for (pc, op) in ops.iter().enumerate().skip(ordinary_end) {
+        if matches!(op, IrOp::Repeat(Repeat::Open { .. })) {
+            eligible[pc] = true;
+        }
+    }
+    if eligible.contains(&true) {
+        eligible.into_boxed_slice()
+    } else {
+        Box::default()
+    }
+}
+
 /// Structural history for one output, in bars including the current bar.
 /// A finite window may still produce NA (missing input, conditional signals).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -457,7 +546,7 @@ pub(super) fn compact_projection(
         // Control regions use relative lengths and iteration-local values.
         // Neither hoist from nor common expressions inside a retained block.
         if let IrOp::Repeat(super::parser::Repeat::Open { len, .. }) = op {
-            region_end = region_end.max(i + usize::from(len));
+            region_end = region_end.max(i + len as usize);
         }
         if i >= region_end
             && !matches!(
@@ -600,6 +689,11 @@ pub(super) fn join(
     let mut drawing_cells = 0;
     let mut archive_slots = 0;
     for op in left.ops.iter().chain(&right.ops) {
+        // One interpreter walk owns one step counter and one failure state.
+        // Linking two studies must never spend another study's allowance.
+        if matches!(op, IrOp::Repeat(super::parser::Repeat::Open { .. })) {
+            return None;
+        }
         if let IrOp::List { capacity, kind, .. } = op {
             if matches!(kind, super::parser::lists::Kind::Drawing) {
                 drawing_cells += *capacity;
@@ -615,13 +709,13 @@ pub(super) fn join(
             }
         }
     }
-    if archive_slots + super::MAX_FORMULA_OPS > u16::MAX as usize
+    if archive_slots > super::parser::lists::identity::MAX_RETAINED_IDENTITIES
         || list_cells > super::parser::lists::max_list_cells()
         || drawing_cells > super::parser::objects::queries::MAX_DRAWING_CELLS
     {
         return None;
     }
-    // Remapping uses 16-bit register IDs, including the temporary joined plan.
+    // The temporary joined plan shares the compilation budget.
     if left.ops.len() + right.ops.len() > super::MAX_FORMULA_OPS {
         return None;
     }

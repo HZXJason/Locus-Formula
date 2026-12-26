@@ -207,7 +207,7 @@ impl Compiler<'_> {
             let n = self.list_capacity(*element, args)?;
             let root = match old {
                 None => self.growing_list(*element, n, intrabar, span)?,
-                Some(Storage::List(root)) if matches!(self.ops[usize::from(root)],IrOp::List{capacity,..} if capacity==n) => {
+                Some(Storage::List(root)) if matches!(self.ops[root as usize],IrOp::List{capacity,..} if capacity==n) => {
                     root
                 }
                 _ => {
@@ -234,7 +234,7 @@ impl Compiler<'_> {
                 None => self.map_storage(args, intrabar, span)?,
                 Some(Storage::Map(map)) => {
                     let n = self.map_capacity(args)?;
-                    if !matches!(self.ops[usize::from(map.keys)],IrOp::List{capacity,..} if capacity==n)
+                    if !matches!(self.ops[map.keys as usize],IrOp::List{capacity,..} if capacity==n)
                     {
                         return Err(error(
                             span,

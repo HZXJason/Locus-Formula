@@ -57,3 +57,18 @@ These conventions describe the default mode with finite values. Keep the exact s
 The compiler handles conditional blocks, bounded loops, user functions, typed records, lists, maps and matrices. Collections have capacity and identity. A reference to a mutable object and its historical numeric field can have different lifetimes. Keep persistent state in its owning stream. Replaying a history starts that state again. A runtime loop cannot arbitrarily advance a stateful bar operation multiple times per candle.
 
 Use [the tested signature list](functions.md) to start an expression and [the parser API](rust.md) to inspect other constructs. [The Pine array example](../tests/host.rs) shows a two-element queue. [Scene objects](../examples/scene.rs) use an additional host tracker. A text label, event or drawing never becomes a substitute numeric signal. See the [resource ceilings](../SECURITY.md) and [time semantics](time-series.md).
+
+## Last-bar loops
+
+Use `max_last_bar_steps` when a calculation only has to run on the last bar. The value is a total step limit including the ordinary allowance. It accepts an integer literal from 1,000,000 through 32,000,000. Omitting it keeps the one-million-step limit.
+
+```text
+INDICATOR("Sum", strict_loop_budget:=true, max_last_bar_steps:=4000000);
+acc:=0.0;
+RUNTIME FOR i:=1 TO 100000 DO acc:=acc+H+L+C+V+O; END;
+Score:acc;
+```
+
+This stress example can exceed the ordinary budget. Try it with one candle. An eligible final evaluation can use the larger limit. Replay two candles with strict checks and the first candle can fail because it is now an interior bar. A loop feeding carried history, for example after adding `Before:REF(acc,1);`, keeps the ordinary limit. Child clocks have their own budgets. For a study intended to replay over long histories, guard expensive display-only work with a last-bar condition and test both preview and reload.
+
+The [compile-time operation ceiling](../SECURITY.md) is separate from loop steps. A larger limit has no effect on the adapter's input, memory or replay limits.

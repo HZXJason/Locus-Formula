@@ -41,7 +41,7 @@ impl Compiler<'_> {
         }
         for &(reg, ref clock) in &self.discovery_masks {
             if Some(clock.as_ref()) != parent {
-                ops[usize::from(reg)] = IrOp::Const(Literal::number(0.));
+                ops[reg as usize] = IrOp::Const(Literal::number(0.));
             }
         }
         let skip = self
@@ -165,13 +165,13 @@ impl Compiler<'_> {
                 let mut ops = self.ops.clone();
                 let mut regs = Vec::with_capacity(roots.len());
                 for &(reg, op, _) in roots {
-                    ops[usize::from(reg)] = op;
+                    ops[reg as usize] = op;
                     regs.push(reg);
                 }
                 let mut limits = std::collections::HashMap::new();
                 if let Some(parent) = ancestors.first().map(|group| group[0]) {
                     self.request_bindings.apply(parent.capture, &mut ops);
-                    limits.insert(parent.caller_scope, usize::from(parent.receiver));
+                    limits.insert(parent.caller_scope, parent.receiver as usize);
                 }
                 self.select_discovered_children(&mut ops, path.as_deref());
                 optimizer::compact_projection(&mut ops, &mut regs, &limits, &[]);

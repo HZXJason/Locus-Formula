@@ -6,7 +6,15 @@ use crate::formula::parser::Repeat;
 
 mod events;
 
-const STEPS_PER_BAR: usize = 1_000_000;
+// Only the chart endpoint may use a larger, explicitly requested allowance.
+// Child clocks have their own header and do not inherit the parent's budget.
+pub(super) fn loop_steps(program: &super::super::CompiledFormula, event: Execution) -> usize {
+    use crate::formula::parser::{BarStatus, DEFAULT_LOOP_STEPS, MAX_LAST_BAR_STEPS};
+    match program.header.as_ref().and_then(|h| h.max_last_bar_steps) {
+        Some(n) if event.read(BarStatus::Last) != 0. => n.min(MAX_LAST_BAR_STEPS),
+        _ => DEFAULT_LOOP_STEPS,
+    }
+}
 
 // A direct MAP traversal forbids structural changes to the map even from
 // helpers, aliases and child loops. Replacing existing values remains valid.
@@ -75,7 +83,7 @@ impl Journal {
             let drawing = matches!(change, Change::Draw { .. } | Change::RetainFills { .. });
             self.save(root, rings, cells, drawing);
             if let Some(slice) = rings[root].slice {
-                self.save(usize::from(slice.parent), rings, cells, false);
+                self.save(slice.parent as usize, rings, cells, false);
             }
         }
         // Map edits affect both rings. Removing a matrix row or column
@@ -150,7 +158,7 @@ pub(super) fn walk(
         clock,
         text,
         eval,
-        budget: STEPS_PER_BAR,
+        budget: clock.loop_steps,
         drawings: events::Events::default(),
     }
     .walk();
@@ -198,15 +206,15 @@ impl<F: FnMut(usize, &IrOp, &[f64], bool) -> f64> Row<'_, '_, F> {
                 list,
                 object,
                 offset,
-            } => self.rings[usize::from(list.root)]
-                .field(prefix[usize::from(object)], offset)
+            } => self.rings[list.root as usize]
+                .field(prefix[object as usize], offset)
                 .map_or(f64::NAN, |i| self.cells[i]),
             IrOp::ListRead { list, index } => address(list.root, prefix)
                 .and_then(|r| Ring::resolve(self.rings, r))
                 .map_or(f64::NAN, |ring| match index {
                     None => ring.len as f64,
                     Some(i) => ring
-                        .index(prefix[usize::from(i)])
+                        .index(prefix[i as usize])
                         .map_or(f64::NAN, |j| self.cells[ring.slot(j)]),
                 }),
             _ => return self.eval_other(pc, inside),
@@ -215,8 +223,8 @@ impl<F: FnMut(usize, &IrOp, &[f64], bool) -> f64> Row<'_, '_, F> {
 
     fn eval_other(&mut self, pc: usize, inside: bool) {
         let op = &self.ops[pc];
-        if let IrOp::Repeat(Repeat::Issue { index, .. }) = *op {
-            self.regs[pc] = self.drawings.issue(self.regs[usize::from(index)]);
+        if let IrOp::Repeat(Repeat::Issue { index, stride, .. }) = *op {
+            self.regs[pc] = self.drawings.issue(self.regs[index as usize], stride);
             return;
         }
         if inside && matches!(op, IrOp::Previous { .. }) {
@@ -244,10 +252,10 @@ impl<F: FnMut(usize, &IrOp, &[f64], bool) -> f64> Row<'_, '_, F> {
                 self.journal.feedback.insert(previous, self.regs[pc]);
             }
             let active = match *op {
-                IrOp::Hold { when, .. } => is_truthy(self.regs[usize::from(when)]),
-                _ => op.window(self.ops).is_some_and(|(_, when)| {
-                    when.is_none_or(|r| is_truthy(self.regs[usize::from(r)]))
-                }),
+                IrOp::Hold { when, .. } => is_truthy(self.regs[when as usize]),
+                _ => op
+                    .window(self.ops)
+                    .is_some_and(|(_, when)| when.is_none_or(|r| is_truthy(self.regs[r as usize]))),
             };
             if active {
                 self.journal
@@ -269,7 +277,7 @@ impl<F: FnMut(usize, &IrOp, &[f64], bool) -> f64> Row<'_, '_, F> {
             } = *op
             {
                 if let Some(i) =
-                    self.rings[usize::from(list.root)].field(self.regs[usize::from(object)], offset)
+                    self.rings[list.root as usize].field(self.regs[object as usize], offset)
                 {
                     initial[i] = self.cells[i];
                 }
@@ -278,10 +286,22 @@ impl<F: FnMut(usize, &IrOp, &[f64], bool) -> f64> Row<'_, '_, F> {
     }
 
     fn walk(&mut self) {
+        use crate::formula::parser::DEFAULT_LOOP_STEPS;
+        let mut ordinary = DEFAULT_LOOP_STEPS;
         let mut pc = 0;
         while pc < self.ops.len() && self.text.fault.is_none() {
             if let IrOp::Repeat(Repeat::Open { len, writes, .. }) = self.ops[pc] {
-                let end = pc + usize::from(len);
+                let end = pc + len as usize;
+                // An outer region and all nested loops share one allowance.
+                // Charge every region to the total. History-producing regions
+                // also share the same ordinary quota on live and historical bars.
+                let capped = self.clock.loop_steps > DEFAULT_LOOP_STEPS
+                    && !self.clock.endpoint_loops.get(pc).copied().unwrap_or(false);
+                let total = self.budget;
+                if capped {
+                    self.budget = total.min(ordinary);
+                }
+                let before = self.budget;
                 self.text.in_repeat = true;
                 let ok = if writes {
                     self.transaction(pc, end)
@@ -289,6 +309,11 @@ impl<F: FnMut(usize, &IrOp, &[f64], bool) -> f64> Row<'_, '_, F> {
                     self.region(pc, end, None)
                 };
                 self.text.in_repeat = false;
+                if capped {
+                    let spent = before - self.budget;
+                    ordinary -= spent;
+                    self.budget = total - spent;
+                }
                 if let Some(id) = self.drawings.finish(ok, self.text) {
                     self.regs[end - 1] = id;
                 }
@@ -326,7 +351,7 @@ impl<F: FnMut(usize, &IrOp, &[f64], bool) -> f64> Row<'_, '_, F> {
 
     fn transaction(&mut self, start: usize, end: usize) -> bool {
         if let IrOp::Repeat(Repeat::Open { when: Some(r), .. }) = self.ops[start] {
-            if !is_truthy(self.regs[usize::from(r)]) {
+            if !is_truthy(self.regs[r as usize]) {
                 return self.region(start, end, None);
             }
         }
@@ -351,10 +376,10 @@ impl<F: FnMut(usize, &IrOp, &[f64], bool) -> f64> Row<'_, '_, F> {
         self.regs[start..end].fill(f64::NAN);
         let mut body = start + 1;
         while let IrOp::Repeat(Repeat::Phi(seed)) = self.ops[body] {
-            self.regs[body] = self.regs[usize::from(seed)];
+            self.regs[body] = self.regs[seed as usize];
             body += 1;
         }
-        if when.is_some_and(|r| !is_truthy(self.regs[usize::from(r)])) {
+        if when.is_some_and(|r| !is_truthy(self.regs[r as usize])) {
             return true;
         }
         let mut n = 0;
@@ -367,7 +392,7 @@ impl<F: FnMut(usize, &IrOp, &[f64], bool) -> f64> Row<'_, '_, F> {
                 self.budget -= 1;
                 match self.ops[pc] {
                     IrOp::Repeat(Repeat::Open { len, .. }) => {
-                        let next = pc + usize::from(len);
+                        let next = pc + len as usize;
                         if !self.region(pc, next, lock) {
                             return false;
                         }
@@ -394,7 +419,7 @@ impl<F: FnMut(usize, &IrOp, &[f64], bool) -> f64> Row<'_, '_, F> {
                             return self.exhausted(start);
                         }
                         self.budget -= fields;
-                        if is_truthy(self.regs[usize::from(when)])
+                        if is_truthy(self.regs[when as usize])
                             && self
                                 .drawings
                                 .record(
@@ -415,25 +440,25 @@ impl<F: FnMut(usize, &IrOp, &[f64], bool) -> f64> Row<'_, '_, F> {
                         pc += fields;
                     }
                     IrOp::Repeat(Repeat::Check(r)) => {
-                        if !is_truthy(self.regs[usize::from(r)]) {
+                        if !is_truthy(self.regs[r as usize]) {
                             return true;
                         }
                     }
                     IrOp::Repeat(Repeat::Yield { when, value }) => {
-                        if when.is_none_or(|r| is_truthy(self.regs[usize::from(r)])) {
-                            self.regs[pc] = self.regs[usize::from(value)];
+                        if when.is_none_or(|r| is_truthy(self.regs[r as usize])) {
+                            self.regs[pc] = self.regs[value as usize];
                         }
                     }
                     IrOp::Repeat(Repeat::Next { value, .. }) => {
-                        self.regs[pc] = self.regs[usize::from(value)]
+                        self.regs[pc] = self.regs[value as usize]
                     }
                     IrOp::Repeat(Repeat::End { again, limit }) => {
                         n += 1;
                         let stop = (limit != 0 && n >= limit)
-                            || again.is_some_and(|r| !is_truthy(self.regs[usize::from(r)]));
+                            || again.is_some_and(|r| !is_truthy(self.regs[r as usize]));
                         while let IrOp::Repeat(Repeat::Next { target, .. }) = self.ops[pc - 1] {
                             pc -= 1;
-                            self.regs[usize::from(target)] = self.regs[pc];
+                            self.regs[target as usize] = self.regs[pc];
                         }
                         if stop {
                             return true;
@@ -489,7 +514,7 @@ impl Samples {
         let mut stores = Vec::new();
         for (i, op) in ops.iter().enumerate() {
             match *op {
-                IrOp::Repeat(Repeat::Open { len, .. }) => end = end.max(i + usize::from(len)),
+                IrOp::Repeat(Repeat::Open { len, .. }) => end = end.max(i + len as usize),
                 IrOp::Hold { .. } | IrOp::Ref { .. } | IrOp::History { .. } if i < end => {
                     slots.push(i)
                 }
@@ -558,7 +583,7 @@ impl Samples {
                     regs[i] = *value;
                     continue;
                 }
-                IrOp::Ref { src, .. } | IrOp::History { src, .. } => usize::from(src),
+                IrOp::Ref { src, .. } | IrOp::History { src, .. } => src as usize,
                 op => {
                     let OpState::Shared { slot, .. } = states[i] else {
                         unreachable!()

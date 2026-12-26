@@ -1,10 +1,7 @@
 //! A chart row may run several outer regions. Only completed regions publish
 //! ordered edits. All entries share a byte and invocation budget for the bar.
 use super::{Frame, IrOp};
-use crate::formula::parser::{
-    objects::{MAX_COMMANDS, MAX_PATH_BYTES},
-    Repeat,
-};
+use crate::formula::parser::{objects::MAX_PATH_BYTES, Repeat};
 use std::io::{self, Write};
 
 const MAX_EVENTS: usize = 10_000;
@@ -33,21 +30,18 @@ impl Write for Events {
 }
 
 impl Events {
-    pub(super) fn issue(&mut self, index: f64) -> f64 {
-        // Every repeated constructor consumes a step. Reserve a separate range
-        // per bar with room for all non-repeated sites as well.
-        const STRIDE: usize = 1 << 20;
-        const { assert!(super::STEPS_PER_BAR + MAX_COMMANDS < STRIDE) };
+    pub(super) fn issue(&mut self, index: f64, stride: u32) -> f64 {
         self.issued += 1;
-        if index >= (1u64 << 53) as f64 / STRIDE as f64 {
+        let stride = f64::from(stride);
+        if self.issued as f64 >= stride || index >= (1u64 << 53) as f64 / stride {
             return f64::NAN;
         }
-        index * STRIDE as f64 + self.issued as f64
+        index * stride + self.issued as f64
     }
 
     pub(super) fn record(
         &mut self,
-        command: u16,
+        command: u32,
         ops: &[IrOp],
         regs: &[f64],
         text: &Frame<'_>,
@@ -70,7 +64,7 @@ impl Events {
             else {
                 unreachable!("drawing layout")
             };
-            let x = regs[usize::from(value)];
+            let x = regs[value as usize];
             self.write_all(b",")?;
             if is_text {
                 serde_json::to_writer(&mut *self, &text.read(x))?;

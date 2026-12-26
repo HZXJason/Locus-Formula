@@ -34,7 +34,7 @@ impl LoopSites {
         // A wrapper can receive a pure caller expression (e.g. H + L).
         // Follow the actual dependencies instead of banning parameters.
         while let Some(r) = pending.pop() {
-            let i = usize::from(r);
+            let i = r as usize;
             if i < open || i >= first || self.moved(i) {
                 continue;
             }
@@ -83,13 +83,13 @@ impl Compiler<'_> {
         for (pos, &i) in order.iter().enumerate() {
             remap[i] = pos as Reg;
         }
-        let translate = |r: &mut Reg| *r = remap[usize::from(*r)];
+        let translate = |r: &mut Reg| *r = remap[*r as usize];
         self.ops = order
             .iter()
             .map(|&i| {
                 let mut op = self.ops[i];
                 if let IrOp::Repeat(Repeat::Open { len, .. }) = &mut op {
-                    let end = i + usize::from(*len) - 1;
+                    let end = i + *len as usize - 1;
                     *len = remap[end] - remap[i] + 1;
                 }
                 op.inputs(translate);

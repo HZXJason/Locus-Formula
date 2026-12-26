@@ -457,7 +457,7 @@ impl Compiler<'_> {
                                 column: Some(_),
                             },
                         ..
-                    } = self.ops[usize::from(root)]
+                    } = self.ops[root as usize]
                     {
                         // Internal record columns are assembled before user code sees the list.
                         let elem = if text {
@@ -521,12 +521,12 @@ impl Compiler<'_> {
                 // allocation site, not the type pool, owns the new row.
                 match change {
                     Change::Allocate(_) => continue,
-                    Change::SetField { object, .. } if usize::from(object) >= first => continue,
+                    Change::SetField { object, .. } if object as usize >= first => continue,
                     _ => {}
                 }
                 if change
                     .writes(list)
-                    .any(|dst| usize::from(dst.root) < first || self.is_view(dst.root))
+                    .any(|dst| (dst.root as usize) < first || self.is_view(dst.root))
                 {
                     return Err(error(span, "REQUEST can mutate only private collections, not caller storage or aliases"));
                 }
@@ -601,7 +601,7 @@ impl Compiler<'_> {
                                     capacity: width, ..
                                 },
                             ..
-                        } = self.ops[usize::from(root)]
+                        } = self.ops[root as usize]
                         {
                             self.reserve_identities(capacity, span)?;
                             self.charge_cells(capacity * width, span)?;
@@ -610,7 +610,7 @@ impl Compiler<'_> {
                                 capacity: cells,
                                 grow,
                                 ..
-                            } = &mut self.ops[usize::from(list)]
+                            } = &mut self.ops[list as usize]
                             else {
                                 unreachable!()
                             };
@@ -624,7 +624,7 @@ impl Compiler<'_> {
                     };
                     *request = Some(slot);
                     self.request_loops
-                        .record(&self.ops, usize::from(list), &[list], span)?;
+                        .record(&self.ops, list as usize, &[list], span)?;
                     Binding::List(list)
                 } else {
                     let reg = self.emit(IrOp::External(slot), span)?;
@@ -743,9 +743,7 @@ impl Compiler<'_> {
             // the same nominal pool cannot supply the target's next bar.
             let mut limits = std::collections::HashMap::new();
             for r in group.clone() {
-                limits
-                    .entry(r.caller_scope)
-                    .or_insert(usize::from(r.receiver));
+                limits.entry(r.caller_scope).or_insert(r.receiver as usize);
             }
             let scopes: Vec<_> = group.clone().filter_map(|r| r.target_scope).collect();
             let slots: Vec<_> = group.map(|r| (r.slot, r.merge)).collect();

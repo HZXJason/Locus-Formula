@@ -44,7 +44,7 @@ The first diagnostic is `UNKNOWN_FUNCTION` at line 2, column 6. The requested ar
 "$lf" verify "$d/developing.locus" --input "$d/bars.csv" --clock utc-1m
 ```
 
-The batch result matches the arithmetic reference. The replay exits 5 with `REPLAY_DIFFERENCE` and `verdict=WARNING`. In version 0.1.0-alpha.2, `live-replay.json` contains the following `differences.first.closeVsHistory` object.
+The batch result matches the arithmetic reference. The replay exits 5 with `REPLAY_DIFFERENCE` and `verdict=WARNING`. In version 0.1.0-alpha.3, `live-replay.json` contains the following `differences.first.closeVsHistory` object.
 
 ```json
 {"absoluteError":1.0,"actual":0.0,"actualConfirmed":true,"bar":5,"columnIndex":1,"expected":1.0,"expectedConfirmed":true,"output":"above","relativeError":1.0,"time":1735689900000}

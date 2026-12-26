@@ -93,7 +93,7 @@ impl Histories {
         {
             return moving;
         }
-        let width = |r: Reg| match ops[usize::from(r)] {
+        let width = |r: Reg| match ops[r as usize] {
             IrOp::List {
                 kind: Kind::ChildRecords { width, .. },
                 ..
@@ -203,7 +203,7 @@ impl Compiler<'_> {
         span: Span,
     ) -> Result<(), FormulaError> {
         self.lists.archive_slots += count;
-        if self.lists.archive_slots + super::super::MAX_FORMULA_OPS > u16::MAX as usize {
+        if self.lists.archive_slots > super::identity::MAX_RETAINED_IDENTITIES {
             return Err(super::error(
                 span,
                 "Too many retained collection identities",
@@ -484,7 +484,7 @@ impl Compiler<'_> {
         // up front to avoid reusing a still-observable slot.
         let cells = (depth + 2 * ticks) * width;
         for &part in parts {
-            // MAP stores two ring IDs packed in a u32, including archive slots.
+            // A MAP needs separate retained IDs for the key and value rings.
             self.reserve_identities(depth + 2 * ticks, span)?;
             self.charge_cells(cells, span)?;
             let pool = match element {
@@ -548,7 +548,7 @@ impl Compiler<'_> {
             if let Some(pool) = self.list_pool(root) {
                 self.reserve_tree(pool, depth, true, span)?;
             }
-            let IrOp::List { capacity, kind, .. } = &mut self.ops[usize::from(root)] else {
+            let IrOp::List { capacity, kind, .. } = &mut self.ops[root as usize] else {
                 unreachable!()
             };
             *capacity = depth;
@@ -598,7 +598,7 @@ impl Compiler<'_> {
                     list,
                     change: Change::Push(sample),
                     deferred: true,
-                    scope: match self.ops[usize::from(root)] {
+                    scope: match self.ops[root as usize] {
                         IrOp::List { scope, .. } => scope,
                         _ => unreachable!("history root"),
                     },
@@ -616,7 +616,7 @@ impl Compiler<'_> {
                     continue;
                 }
                 let pool = self.list_pool(root);
-                let IrOp::List { kind, .. } = &mut self.ops[usize::from(root)] else {
+                let IrOp::List { kind, .. } = &mut self.ops[root as usize] else {
                     unreachable!()
                 };
                 if matches!(kind, Kind::Numbers | Kind::References(_)) {

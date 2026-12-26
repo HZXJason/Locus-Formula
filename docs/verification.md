@@ -1,6 +1,6 @@
 # How to verify an indicator
 
-These experiments apply to **0.1.0-alpha.2**. Run them from a full source checkout. The core requires Rust and Cargo. The orchestration script uses Python 3.9+ and its standard library. It builds the Rust CLI from the checkout. It needs no market feed or credentials.
+These experiments apply to **0.1.0-alpha.3**. Run them from a full source checkout. The core requires Rust and Cargo. The orchestration script uses Python 3.9+ and its standard library. It builds the Rust CLI from the checkout. It needs no market feed or credentials.
 
 ```sh
 cargo test --locked

@@ -18,7 +18,7 @@ pub(super) fn bind(ops: &[IrOp], states: &mut [OpState]) -> Vec<Window> {
             continue;
         };
         let slot = if let Some(owner) = owner {
-            let OpState::Shared { slot, .. } = states[usize::from(owner)] else {
+            let OpState::Shared { slot, .. } = states[owner as usize] else {
                 unreachable!("window owner must precede its aliases")
             };
             slot
@@ -33,7 +33,7 @@ pub(super) fn bind(ops: &[IrOp], states: &mut [OpState]) -> Vec<Window> {
         };
         states[i] = OpState::Shared {
             slot,
-            when: when.map(usize::from),
+            when: when.map(|id| id as usize),
         };
     }
     windows
@@ -128,7 +128,7 @@ impl Sample {
         let mut inputs = [0.; 3];
         let mut index = 0;
         op.inputs(|r| {
-            inputs[index] = regs[usize::from(*r)];
+            inputs[index] = regs[*r as usize];
             index += 1;
         });
         Self {

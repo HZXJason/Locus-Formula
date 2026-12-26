@@ -34,7 +34,7 @@ impl Compiler<'_> {
             return Ok(None);
         }
         if !matches!(
-            self.ops[usize::from(list.root)],
+            self.ops[list.root as usize],
             IrOp::List {
                 kind: Kind::Numbers | Kind::Intrabar,
                 request: None,
@@ -51,7 +51,7 @@ impl Compiler<'_> {
                 selector: Selector::Any,
             }]
         };
-        if menus.contains_key(&usize::from(write)) {
+        if menus.contains_key(&(write as usize)) {
             return Ok(Some(shared()));
         }
         let capacity = self.storage_capacity(list.root);
@@ -60,7 +60,7 @@ impl Compiler<'_> {
         if let IrOp::ListWrite {
             change: Change::Array(Edit::Split(src, sep)),
             ..
-        } = self.ops[usize::from(write)]
+        } = self.ops[write as usize]
         {
             let fixed = |r| {
                 self.const_value(r)
@@ -81,7 +81,7 @@ impl Compiler<'_> {
                 .or_insert_with(|| (write, Vec::new()))
                 .1
                 .push(at);
-            menus.insert(usize::from(write), items);
+            menus.insert(write as usize, items);
             return Ok(Some(shared()));
         }
         let count = parts.map_or(slots.len(), |(s, sep)| strings::parts(s, sep).count());
@@ -106,7 +106,7 @@ impl Compiler<'_> {
             while let IrOp::MathUnary {
                 op: MathUnaryOp::Int,
                 src,
-            } = self.ops[usize::from(selector)]
+            } = self.ops[selector as usize]
             {
                 selector = src;
             }
@@ -155,7 +155,7 @@ impl Compiler<'_> {
     // A persistent list may instead be filled explicitly on bar zero.
     // Walk only the version chain visible to this read, newest first.
     fn seed_menu(&self, root: Reg, write: Reg, slots: &mut Vec<Reg>) -> bool {
-        let IrOp::ListWrite { guard, .. } = self.ops[usize::from(write)] else {
+        let IrOp::ListWrite { guard, .. } = self.ops[write as usize] else {
             return false;
         };
         let mut current = write;
@@ -167,7 +167,7 @@ impl Compiler<'_> {
                 guard: active,
                 change,
                 ..
-            } = self.ops[usize::from(current)]
+            } = self.ops[current as usize]
             else {
                 return false;
             };
@@ -186,7 +186,7 @@ impl Compiler<'_> {
         }
         slots.reverse();
         matches!(
-            guard.map(|r| self.ops[usize::from(r)]),
+            guard.map(|r| self.ops[r as usize]),
             Some(IrOp::Bar(BarField::State(BarStatus::First)))
         )
     }
@@ -197,7 +197,7 @@ impl Compiler<'_> {
     fn edited_menu(&self, root: Reg, mut version: Reg) -> Option<Vec<Leaf>> {
         let mut items = Vec::new();
         while version > root {
-            let IrOp::ListWrite { list, change, .. } = self.ops[usize::from(version)] else {
+            let IrOp::ListWrite { list, change, .. } = self.ops[version as usize] else {
                 return None;
             };
             if list.root != root || list.version >= version {
@@ -252,25 +252,25 @@ impl Compiler<'_> {
                 menu.push(i as Reg);
             }
             if let IrOp::Repeat(Repeat::Open { len, .. }) = op {
-                loop_end = loop_end.max(i + usize::from(len));
+                loop_end = loop_end.max(i + len as usize);
             }
             if let IrOp::ListWrite { list, change, .. } = op {
                 for destination in change.writes(list) {
                     let root = destination.root;
                     if let Some((write, _)) = self.request_menus.get(&root) {
-                        if i <= usize::from(*write)
+                        if i <= *write as usize
                             && (i >= loop_end || matches!(change, Change::Array(Edit::Split(..))))
                         {
                             continue;
                         }
                     }
-                    for origin in &aliases[usize::from(root)] {
+                    for origin in &aliases[root as usize] {
                         let (_, reads) = &self.request_menus[origin];
                         changed.extend(reads.iter().map(|at| (at.line, at.col)));
                     }
                 }
                 if let Change::Array(Edit::Slice { source, .. }) = change {
-                    aliases[usize::from(list.root)] = aliases[usize::from(source.root)].clone();
+                    aliases[list.root as usize] = aliases[source.root as usize].clone();
                 }
             }
             // Carry possible identities only through reference-selecting
@@ -289,7 +289,7 @@ impl Compiler<'_> {
                         ..
                     }
             ) {
-                op.inputs(|r| menu.extend_from_slice(&aliases[usize::from(*r)]));
+                op.inputs(|r| menu.extend_from_slice(&aliases[*r as usize]));
                 menu.sort_unstable();
                 menu.dedup();
             }

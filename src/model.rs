@@ -245,7 +245,6 @@ impl Timeframe {
             (4, CustomTimeframeUnit::Hour) => Some(Timeframe::H4),
             (24, CustomTimeframeUnit::Hour) => Some(Timeframe::D1),
             (1, CustomTimeframeUnit::Day) => Some(Timeframe::D1),
-            (7, CustomTimeframeUnit::Day) => Some(Timeframe::W1),
             (1, CustomTimeframeUnit::Week) => Some(Timeframe::W1),
             (1, CustomTimeframeUnit::Month) => Some(Timeframe::Mo1),
             (n, CustomTimeframeUnit::Minute) if n % 60 == 0 && n <= 24 * 60 => {
@@ -291,6 +290,16 @@ impl Timeframe {
             Timeframe::W1 => 604_800_000,
             Timeframe::Mo1 => 2_592_000_000,
             Timeframe::Custom(n, u) => (n as i64).saturating_mul(u.unit_ms()),
+        }
+    }
+
+    /// Day-based count for annual grouping. A seven-day interval retains
+    /// its day unit independently of a calendar week.
+    pub fn calendar_days(&self) -> Option<u32> {
+        match *self {
+            Self::D1 => Some(1),
+            Self::Custom(n, CustomTimeframeUnit::Day) => Some(n),
+            _ => None,
         }
     }
 }

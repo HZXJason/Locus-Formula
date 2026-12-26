@@ -179,7 +179,7 @@ impl Compiler<'_> {
         for (pair, guard, parents) in pairs {
             let rate = self.rate_slot(root, pair, optional, parents, span)?;
             if currency_flag.is_some() {
-                let IrOp::External(slot) = self.ops[usize::from(rate)] else {
+                let IrOp::External(slot) = self.ops[rate as usize] else {
                     unreachable!()
                 };
                 self.request_check(
@@ -253,7 +253,7 @@ impl Compiler<'_> {
         let prices = price_columns(&self.ops);
         let mut conversion = None;
         for root in roots {
-            if !prices[usize::from(*root)]
+            if !prices[*root as usize]
                 || !matches!(self.scalars.get(*root), Scalar::Float | Scalar::Int)
             {
                 continue;
@@ -279,7 +279,7 @@ fn price_columns(ops: &[IrOp]) -> Vec<bool> {
     use IrOp::*;
     let mut price = vec![false; ops.len()];
     for (i, &op) in ops.iter().enumerate() {
-        let has = |r: Reg| price[usize::from(r)];
+        let has = |r: Reg| price[r as usize];
         price[i] = match op {
             Bar(
                 BarField::Open

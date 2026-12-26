@@ -477,7 +477,7 @@ impl Compiler<'_> {
         } else {
             call.second.map(|arg| input(self, arg)).transpose()?
         };
-        if let IrOp::Bar(BarField::Property(property)) = self.ops[usize::from(src)] {
+        if let IrOp::Bar(BarField::Property(property)) = self.ops[src as usize] {
             match (call.op, property) {
                 // Keep the source session when copying or changing its prices.
                 // Plain ticker IDs keep the public exchange:code spelling.

@@ -20,10 +20,10 @@ pub struct ListSnapshot {
 #[derive(Clone, Debug)]
 pub(in crate::formula) struct Export {
     pub slot: u8,
-    pub root: u16,
+    pub root: u32,
     pub text: bool,
     pub column: Option<RecordColumn>,
-    pub path: Box<[(u16, u16)]>,
+    pub path: Box<[(u32, u16)]>,
 }
 
 impl Export {
@@ -32,7 +32,7 @@ impl Export {
         let IrOp::ListQuery {
             list,
             query: Query::Snapshot { text, column, .. },
-        } = program.ops[usize::from(reg)]
+        } = program.ops[reg as usize]
         else {
             return None;
         };
@@ -45,7 +45,7 @@ impl Export {
                     column: Some(c), ..
                 },
                 ..
-            } = program.ops[usize::from(parent)]
+            } = program.ops[parent as usize]
             else {
                 unreachable!("nested request column");
             };

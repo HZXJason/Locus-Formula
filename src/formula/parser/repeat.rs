@@ -8,7 +8,7 @@ pub(crate) enum Repeat {
     Open {
         diagnostic: Option<(u32, u32)>,
         when: Option<Reg>,
-        len: u16,
+        len: u32,
         writes: bool,
         map_keys: Option<Reg>,
     },
@@ -16,10 +16,11 @@ pub(crate) enum Repeat {
     // ordinary statements and repeated constructor calls.
     Issue {
         index: Reg,
-        site: u16,
+        site: u32,
+        stride: u32,
     },
     Draw {
-        command: u16,
+        command: u32,
         when: Reg,
         fields: u16,
         line: u32,

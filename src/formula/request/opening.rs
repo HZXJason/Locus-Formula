@@ -38,7 +38,7 @@ pub(super) fn project(
     let size = child.ops.len();
     let mut required = vec![false; size];
     for &root in &child.output_regs {
-        required[usize::from(root)] = true;
+        required[root as usize] = true;
     }
     // Check both branches of an IF. A positive lag cuts a dependency
     // path. Current windows are safe only if ALL their inputs are safe.
@@ -92,7 +92,7 @@ pub(super) fn project(
             | ValueWhen { .. }
             | Rsi { .. } => {
                 current = true;
-                op.inputs(|r| required[usize::from(*r)] = true);
+                op.inputs(|r| required[*r as usize] = true);
             }
             Unary { .. }
             | MathUnary { .. }
@@ -105,7 +105,7 @@ pub(super) fn project(
             | Between { .. }
             | Clamp { .. }
             | Color(_)
-            | Text { .. } => op.inputs(|r| required[usize::from(*r)] = true),
+            | Text { .. } => op.inputs(|r| required[*r as usize] = true),
             _ => return Err(unconfirmed()),
         }
     }
@@ -136,9 +136,9 @@ pub(super) fn project(
                 op: BinaryOp::Mul,
                 lhs,
                 rhs,
-            } = child.ops[usize::from(*root)]
+            } = child.ops[*root as usize]
             {
-                if matches!(child.ops[usize::from(rhs)], External(s) if slots & slot_bit(s) != 0) {
+                if matches!(child.ops[rhs as usize], External(s) if slots & slot_bit(s) != 0) {
                     *root = lhs;
                     converted |= 1u128 << i;
                     request.target.rate = Some(Rate::AtBoundary);
@@ -161,7 +161,7 @@ pub(super) fn project(
             if let Ref { lag, .. } = &mut op {
                 *lag -= 1;
             } else {
-                op.inputs(|r| *r = shifted[usize::from(*r)]);
+                op.inputs(|r| *r = shifted[*r as usize]);
             }
             if op == child.ops[i] {
                 original
@@ -174,7 +174,7 @@ pub(super) fn project(
         shifted.push(reg);
     }
     for root in &mut child.output_regs {
-        let next = shifted[usize::from(*root)];
+        let next = shifted[*root as usize];
         // A standalone literal has no history edge to publish.
         if next == *root {
             return Err(unconfirmed());

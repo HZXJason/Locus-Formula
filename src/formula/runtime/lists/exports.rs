@@ -40,12 +40,12 @@ pub(super) fn attach(
                     Some(column) => {
                         let mut value = value;
                         for &(owner, offset) in &field.path {
-                            let Some(slot) = rings[usize::from(owner)].field(value, offset) else {
+                            let Some(slot) = rings[owner as usize].field(value, offset) else {
                                 return f64::NAN;
                             };
                             value = cells[slot];
                         }
-                        let pool = &rings[usize::from(column.records.root)];
+                        let pool = &rings[column.records.root as usize];
                         match column.offset {
                             Some(offset) => {
                                 pool.field(value, offset).map_or(f64::NAN, |at| cells[at])

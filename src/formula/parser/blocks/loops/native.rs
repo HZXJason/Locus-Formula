@@ -63,9 +63,9 @@ fn validate(compiler: &Compiler<'_>, start: usize, span: Span) -> Result<(), For
             // Hold records the last active evaluation before the counter
             // increment, failed header check or a skipped nested region.
             Ref { src, .. } | History { src, .. } => {
-                if usize::from(src) >= start
+                if src as usize >= start
                     && !matches!(
-                        ops[usize::from(src)],
+                        ops[src as usize],
                         Bar(_)
                             | Const(_)
                             | External(_)
@@ -213,7 +213,7 @@ impl Compiler<'_> {
             },
             at,
         )?;
-        let length = (self.ops.len() - open) as u16;
+        let length = (self.ops.len() - open) as u32;
         let IrOp::Repeat(Repeat::Open { len, .. }) = &mut self.ops[open] else {
             unreachable!()
         };
@@ -479,7 +479,7 @@ impl Compiler<'_> {
             },
             at,
         )?;
-        let len = (self.ops.len() - open) as u16;
+        let len = (self.ops.len() - open) as u32;
         self.request_loops.open = parent;
         let edits =
             self.ops.iter().enumerate().skip(open).any(|(i, op)| {

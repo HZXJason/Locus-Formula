@@ -113,7 +113,7 @@ impl Bindings {
         let mut values = Vec::new();
         let mut collections = Vec::new();
         while let Some(r) = pending.pop() {
-            let i = usize::from(r);
+            let i = r as usize;
             if std::mem::replace(&mut seen[i], true) {
                 continue;
             }
@@ -165,8 +165,8 @@ impl Bindings {
 
     pub(super) fn reorder(&mut self, remap: &[Reg]) {
         for (previous, src) in self.captures.iter_mut().flat_map(|c| &mut c.feedback) {
-            *previous = remap[usize::from(*previous)];
-            *src = remap[usize::from(*src)];
+            *previous = remap[*previous as usize];
+            *src = remap[*src as usize];
         }
     }
 
@@ -192,7 +192,7 @@ impl Bindings {
         for &(previous, src) in &self.captures[index].feedback {
             if previous != src
                 && slots.contains_key(&previous)
-                && matches!(ops[usize::from(previous)], IrOp::Previous { .. })
+                && matches!(ops[previous as usize], IrOp::Previous { .. })
             {
                 ops.push(IrOp::Store { previous, src });
             }

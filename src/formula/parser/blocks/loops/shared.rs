@@ -271,7 +271,7 @@ impl Compiler<'_> {
         // The sampling clock and series may change on every iteration.
         // Window size, algorithm and constant parameters define the state.
         if let Some(first) = owner {
-            if self.ops[usize::from(first)].window_shape() != op.window_shape() {
+            if self.ops[first as usize].window_shape() != op.window_shape() {
                 return Err(FormulaError::new(
                     "SHARED window requires the same period and fixed parameters on each iteration",
                     span.line,

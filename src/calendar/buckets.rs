@@ -1,5 +1,6 @@
 //! Shared by chart aggregation and the formula engine. The schedule is
 //! independent of the availability of a price or the receipt of a close.
+use super::day_periods::DayCalendar;
 use crate::model::{CustomTimeframeUnit, Market, SessionKind, Timeframe};
 use chrono::{Datelike, Months, TimeZone, Timelike, Utc};
 use chrono_tz::{America::New_York, Asia::Shanghai};
@@ -25,9 +26,28 @@ fn months(tf: Timeframe) -> Option<u32> {
     }
 }
 
-/// UTC continuous-market candles use Monday week starts and real calendar months.
+/// Intraday candles restart at UTC midnight, including a short final candle.
+/// Multi-day candles restart each year. Weeks and months keep their calendar rules.
 /// Input and result are UTC milliseconds. Use a valid, positive [Timeframe].
 pub fn bucket_start(time: i64, tf: Timeframe) -> i64 {
+    let duration = tf.duration_ms();
+    if (1..DAY_MS).contains(&duration) {
+        return time.saturating_sub(time.rem_euclid(DAY_MS) % duration);
+    }
+    if let Some(days) = tf.calendar_days().filter(|n| *n > 1) {
+        if let Some(date) = Utc
+            .timestamp_millis_opt(time)
+            .single()
+            .and_then(|dt| DayCalendar::Continuous.period(dt.date_naive(), days))
+        {
+            return date
+                .first
+                .and_hms_opt(0, 0, 0)
+                .unwrap()
+                .and_utc()
+                .timestamp_millis();
+        }
+    }
     if let Some(n) = months(tf) {
         if let Some(dt) = Utc.timestamp_millis_opt(time).single() {
             let index = (dt.year() - 1970) * 12 + dt.month0() as i32;
@@ -54,9 +74,28 @@ pub fn bucket_start(time: i64, tf: Timeframe) -> i64 {
 }
 
 /// Advance a UTC opening by one continuous-market interval, in milliseconds.
-/// Months use calendar arithmetic where representable. Other intervals
-/// and unrepresentable month advances use saturating nominal durations.
+/// Intraday intervals stop at UTC midnight. Multi-day intervals stop at
+/// the next year boundary if it comes first. Months use calendar arithmetic.
+/// Fall back to saturating nominal durations outside the calendar range.
 pub fn next_bar_time(start: i64, tf: Timeframe) -> i64 {
+    let duration = tf.duration_ms();
+    if (1..DAY_MS).contains(&duration) && DAY_MS % duration != 0 {
+        return start.saturating_add(duration.min(DAY_MS - start.rem_euclid(DAY_MS)));
+    }
+    if let Some(days) = tf.calendar_days().filter(|n| *n > 1) {
+        if let Some(date) = Utc
+            .timestamp_millis_opt(start)
+            .single()
+            .and_then(|dt| DayCalendar::Continuous.period(dt.date_naive(), days))
+        {
+            return date
+                .next
+                .and_hms_opt(0, 0, 0)
+                .unwrap()
+                .and_utc()
+                .timestamp_millis();
+        }
+    }
     if let Some(n) = months(tf) {
         if let Some(next) = Utc
             .timestamp_millis_opt(start)
@@ -127,7 +166,8 @@ pub fn next_broker_bar(wall: i64, tf: Timeframe, zone: chrono_tz::Tz) -> Option<
 /// Find the scheduled regular-session opening in UTC milliseconds for a
 /// Chinese or US cash-equity candle. Intraday alignment uses whole minutes
 /// from 09:30 local time, excluding the Chinese lunch recess. Supply in-session
-/// timestamps and minute-or-longer intervals. This helper does not filter holidays.
+/// timestamps and minute-or-longer intervals. Multi-day groups count trading
+/// dates. Callers must still check whether the input falls in a valid session.
 pub fn equity_bucket(time: i64, tf: Timeframe, market: Market) -> i64 {
     let tz = if market == Market::Cn {
         Shanghai
@@ -139,7 +179,11 @@ pub fn equity_bucket(time: i64, tf: Timeframe, market: Market) -> i64 {
     };
     let date = local.date_naive();
     let dur = tf.duration_ms();
-    let start = if dur < DAY_MS {
+    let start = if let Some(days) = tf.calendar_days().filter(|n| *n > 1) {
+        DayCalendar::Cash(market)
+            .period(date, days)
+            .and_then(|p| p.first.and_hms_opt(9, 30, 0))
+    } else if dur < DAY_MS {
         let minute = (local.hour() * 60 + local.minute()) as i64;
         let mut traded = (minute - 570).max(0);
         if market == Market::Cn && minute >= 780 {
@@ -284,6 +328,30 @@ pub fn equity_close_time(
     if tf == Timeframe::D1 {
         return session;
     }
+    if let Some(days) = tf.calendar_days().filter(|n| *n > 1) {
+        let tz = if market == Market::Cn {
+            Shanghai
+        } else {
+            New_York
+        };
+        return tz
+            .timestamp_millis_opt(start)
+            .single()
+            .and_then(|dt| DayCalendar::Cash(market).period(dt.date_naive(), days))
+            .and_then(|p| {
+                p.last.and_hms_opt(
+                    if market == Market::Cn {
+                        15
+                    } else {
+                        super::us_close_hour(p.last)
+                    },
+                    0,
+                    0,
+                )
+            })
+            .and_then(|wall| tz.from_local_datetime(&wall).earliest())
+            .map_or(i64::MAX, |dt| dt.timestamp_millis());
+    }
     if tf.duration_ms() > DAY_MS {
         let tz = if market == Market::Cn {
             Shanghai
@@ -336,6 +404,15 @@ pub fn next_equity_period(start: i64, tf: Timeframe, market: Market) -> i64 {
     let Some(local) = tz.timestamp_millis_opt(start).single() else {
         return i64::MAX;
     };
+    if let Some(days) = tf.calendar_days().filter(|n| *n > 1) {
+        return DayCalendar::Cash(market)
+            .period(local.date_naive(), days)
+            .and_then(|p| {
+                tz.from_local_datetime(&p.next.and_time(local.time()))
+                    .earliest()
+            })
+            .map_or(i64::MAX, |dt| dt.timestamp_millis());
+    }
     let wall = local.naive_local().and_utc().timestamp_millis();
     Utc.timestamp_millis_opt(next_bar_time(wall, tf))
         .single()

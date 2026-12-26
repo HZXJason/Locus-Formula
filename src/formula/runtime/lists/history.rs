@@ -4,6 +4,7 @@
 //! No ring or value storage is allocated during a bar.
 use super::{IrOp, Kind, Ring, Roots};
 use crate::formula::parser::lists::history::{Archive, Part};
+use crate::formula::parser::lists::identity;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug)]
@@ -30,29 +31,27 @@ impl Owner {
         if !value.is_finite() {
             return None;
         }
-        let pair = value as u32;
-        let index = if self.part == Part::Values {
-            pair >> 16
-        } else {
-            pair & 0xffff
-        } as usize;
+        let index = match self.part {
+            Part::Keys | Part::Values => {
+                identity::decode_map(value, self.part == Part::Values)? as usize
+            }
+            Part::Single | Part::Parent => value as usize,
+        };
         if self.indirect() {
-            return Some(usize::from(rings.get(index)?.slice?.parent));
+            return Some(rings.get(index)?.slice?.parent as usize);
         }
         Some(index)
     }
 
-    pub(super) fn replace(self, value: &mut f64, new: u16) {
-        let id = u32::from(new);
-        let prev = *value as u32;
-        *value = f64::from(match self.part {
-            // Parent IDs in slice headers are remapped after all groups
-            // have moved. Never overwrite the owner's descriptor ID.
+    pub(super) fn replace(self, value: &mut f64, new: u32) {
+        *value = match self.part {
+            // Parent descriptors are remapped after all groups have moved.
             Part::Parent => return,
-            Part::Single => id,
-            Part::Keys => (prev & 0xffff0000) | id,
-            Part::Values => (prev & 0xffff) | (id << 16),
-        });
+            Part::Single => f64::from(new),
+            Part::Keys | Part::Values => {
+                identity::replace_map(*value, new, self.part == Part::Values)
+            }
+        };
     }
 }
 
@@ -90,7 +89,7 @@ pub(super) fn prepare(ops: &[IrOp], rings: &mut Vec<Ring>, roots: &mut Vec<Roots
         let (owners, slots) = groups
             .entry((width, pool))
             .or_insert_with(|| (Vec::new(), Vec::new()));
-        let root = usize::from(owner);
+        let root = owner as usize;
         let stride = match ops[root] {
             IrOp::List {
                 kind: Kind::Records { width, .. },
@@ -120,7 +119,7 @@ pub(super) fn prepare(ops: &[IrOp], rings: &mut Vec<Ring>, roots: &mut Vec<Roots
             let count = slots.len();
             rings.extend(slots);
             if let Some(pool) = pool {
-                let pool = usize::from(pool);
+                let pool = pool as usize;
                 let IrOp::List {
                     kind: Kind::Records { width, .. },
                     ..
@@ -134,7 +133,7 @@ pub(super) fn prepare(ops: &[IrOp], rings: &mut Vec<Ring>, roots: &mut Vec<Roots
             }
             Group {
                 owners: owners.into_boxed_slice(),
-                pool: pool.map(usize::from),
+                pool: pool.map(|id| id as usize),
                 start,
                 count,
                 width,
@@ -147,7 +146,7 @@ pub(super) fn prepare(ops: &[IrOp], rings: &mut Vec<Ring>, roots: &mut Vec<Roots
 // needs the live-slot bitmap, sized for the widest group at construction.
 #[derive(Debug, Clone)]
 pub(super) struct Scratch {
-    moved: Box<[u16]>,
+    moved: Box<[u32]>,
     used: Box<[bool]>,
 }
 
@@ -156,7 +155,7 @@ impl Scratch {
         let roots = groups.first().map_or(0, |g| g.start);
         let largest = groups.iter().map(|g| g.count).max().unwrap_or(0);
         Self {
-            moved: vec![u16::MAX; roots].into_boxed_slice(),
+            moved: vec![u32::MAX; roots].into_boxed_slice(),
             used: vec![false; largest].into_boxed_slice(),
         }
     }
@@ -172,7 +171,7 @@ impl Scratch {
         rings: &mut [Ring],
         cells: &mut [f64],
     ) {
-        self.moved.fill(u16::MAX);
+        self.moved.fill(u32::MAX);
         for group in groups {
             let slots = &mut self.used[..group.count];
             slots.fill(false);
@@ -187,12 +186,9 @@ impl Scratch {
 }
 
 impl Ring {
-    pub(super) fn remap_parent(&mut self, moved: &[u16]) {
+    pub(super) fn remap_parent(&mut self, moved: &[u32]) {
         if let Some(s) = &mut self.slice {
-            if let Some(&parent) = moved
-                .get(usize::from(s.parent))
-                .filter(|&&id| id != u16::MAX)
-            {
+            if let Some(&parent) = moved.get(s.parent as usize).filter(|&&id| id != u32::MAX) {
                 s.parent = parent;
             }
         }
@@ -220,7 +216,7 @@ impl Group {
         ops: &[IrOp],
         rings: &mut [Ring],
         cells: &mut [f64],
-        moved: &mut [u16],
+        moved: &mut [u32],
         used: &mut [bool],
     ) {
         self.mark(rings, cells, used);
@@ -249,7 +245,7 @@ impl Group {
                 {
                     continue;
                 }
-                if moved[index] == u16::MAX {
+                if moved[index] == u32::MAX {
                     while used[free] {
                         free += 1;
                     }
@@ -257,7 +253,7 @@ impl Group {
                     let dest = self.start + free;
                     let source = rings[index];
                     rings[dest].copy_from(source, cells);
-                    moved[index] = dest as u16;
+                    moved[index] = dest as u32;
                     used[free] = true;
                 }
                 owner.replace(&mut cells[at], moved[index]);

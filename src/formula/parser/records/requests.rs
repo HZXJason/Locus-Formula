@@ -3,11 +3,12 @@
 //! and construct a new row only for an available object.
 use super::{error, Binding, Compiler, FormulaError, Reg, Span};
 use crate::formula::parser::{
+    lists::identity::MAX_RETAINED_IDENTITIES,
     lists::queries::{Query, RecordColumn},
     lists::views::Shape,
     lists::{max_list_cells, Change, Elements, Kind, MAX_LIST_CAPACITY},
     maps::Map,
-    matrices, BinaryOp, IrOp, MathUnaryOp, Scalar, MAX_FORMULA_OPS,
+    matrices, BinaryOp, IrOp, MathUnaryOp, Scalar,
 };
 
 mod collections;
@@ -84,11 +85,11 @@ impl Compiler<'_> {
         // A field read in the request may still refer to an object
         // captured from the enclosing clock. Follow its original owner.
         let mut object = object;
-        while let IrOp::Field { object: parent, .. } = self.ops[usize::from(object)] {
+        while let IrOp::Field { object: parent, .. } = self.ops[object as usize] {
             object = parent;
         }
         for clock in self.records.clocks.iter().rev() {
-            if usize::from(object) >= clock.first {
+            if object as usize >= clock.first {
                 break;
             }
             list.version = clock.versions.get(&pool).copied().unwrap_or(pool);
@@ -334,7 +335,7 @@ impl Compiler<'_> {
                             ..
                         },
                     ..
-                } = self.ops[usize::from(reg)]
+                } = self.ops[reg as usize]
                 {
                     parts += 1;
                     cells += capacity;
@@ -352,8 +353,20 @@ impl Compiler<'_> {
             // Reserve room for each target, an archive and tick retention.
             // The final combined budget still checks other lists and history.
             let copies = target_count + 3;
+            // Enlarging the identity space must not silently enlarge every
+            // implicit child buffer. Only explicitly sized records opt in.
+            const DEFAULT_LOWER_IDENTITIES: usize = 32_767;
+            let explicit = layout.iter().flatten().all(|item| match item.kind {
+                Member::Record { pool, .. } | Member::Row(pool) => self.records.bounded(pool),
+                Member::Collection { .. } => false,
+            });
+            let identities = if explicit {
+                MAX_RETAINED_IDENTITIES
+            } else {
+                DEFAULT_LOWER_IDENTITIES
+            };
             limit = limit
-                .min(((u16::MAX as usize - MAX_FORMULA_OPS) / (copies * parts)).max(1))
+                .min((identities / (copies * parts)).max(1))
                 .min((max_list_cells() / copies / cells.max(1)).max(1));
         }
         let mut limits = Vec::new();
@@ -375,7 +388,7 @@ impl Compiler<'_> {
     ) -> Result<Reg, FormulaError> {
         let list = self.growing_list(Elements::Record(pool), capacity, false, span)?;
         self.request_loops
-            .record(&self.ops, usize::from(list), &[list], span)?;
+            .record(&self.ops, list as usize, &[list], span)?;
         // The previous list can still be a GC root when this event starts.
         // Reserve bounded construction space in addition to retained rows.
         let mut pending = vec![pool];

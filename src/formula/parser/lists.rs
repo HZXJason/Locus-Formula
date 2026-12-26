@@ -5,6 +5,7 @@ use super::{Binding, Compiler, Expr, FormulaError, IrOp, MathUnaryOp, Reg, Scala
 use std::collections::{HashMap, HashSet};
 pub(crate) mod edits;
 pub(crate) mod history;
+pub(crate) mod identity;
 pub(crate) mod order;
 pub(crate) mod queries;
 pub(super) mod views;
@@ -501,7 +502,7 @@ impl Compiler<'_> {
             grow,
             request,
             scope,
-        } = self.ops[usize::from(root)]
+        } = self.ops[root as usize]
         else {
             unreachable!("list root")
         };
@@ -516,7 +517,7 @@ impl Compiler<'_> {
             }
             _ => return Err(error(span, "VARIP requires a mutable LIST")),
         };
-        self.ops[usize::from(root)] = IrOp::List {
+        self.ops[root as usize] = IrOp::List {
             capacity,
             kind,
             grow,
@@ -554,7 +555,7 @@ impl Compiler<'_> {
     }
 
     fn mutable_scope(&self, root: Reg) -> Option<u16> {
-        match self.ops[usize::from(root)] {
+        match self.ops[root as usize] {
             IrOp::List {
                 kind:
                     Kind::Numbers

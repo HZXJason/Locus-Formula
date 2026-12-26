@@ -13,11 +13,11 @@ pub(in crate::formula::parser) struct Lag {
 
 impl Compiler<'_> {
     pub(in crate::formula::parser) fn integer_bound(&mut self, index: Reg) -> Option<usize> {
-        let last = usize::from(index);
+        let last = index as usize;
         while self.lists.history.bounds.len() <= last {
             let pos = self.lists.history.bounds.len();
             let all = &self.lists.history.bounds;
-            let bound = |id: Reg| all[usize::from(id)];
+            let bound = |id: Reg| all[id as usize];
             let both = |a, b| bound(a).zip(bound(b)).map(|(a, b)| f64::max(a, b));
             let n = match self.ops[pos] {
                 IrOp::Const(x) => {

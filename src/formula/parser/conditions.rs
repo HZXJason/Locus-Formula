@@ -539,7 +539,7 @@ impl Compiler<'_> {
         }
         // The loop counter and traversed item are bound before the body
         // scope opens, and can be overwritten by its final header check.
-        usize::from(src) >= start
+        src as usize >= start
     }
 
     fn history_input(&mut self, expr: &Expr, src: Reg, span: Span) -> Result<Reg, FormulaError> {
@@ -604,7 +604,7 @@ impl IrOp {
             Self::Atr { when, .. } => when?,
             _ => *self.sampled_input()?,
         };
-        match ops[usize::from(input)] {
+        match ops[input as usize] {
             Self::WindowInput { owner, when, .. } => Some((owner, when)),
             _ => None,
         }
@@ -612,7 +612,7 @@ impl IrOp {
 
     pub(crate) fn clock(mut self, ops: &[IrOp]) -> Option<Reg> {
         if let Self::Atr { when, .. } = self {
-            return when.filter(|r| !matches!(ops[usize::from(*r)], Self::WindowInput { .. }));
+            return when.filter(|r| !matches!(ops[*r as usize], Self::WindowInput { .. }));
         }
         let input = *self.sampled_input()?;
         match ops[input as usize] {

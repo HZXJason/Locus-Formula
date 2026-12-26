@@ -94,6 +94,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(caps["sourceBytes"], caps["source_bytes"])
         self.assertEqual(caps["bufferBytes"], caps["buffer_bytes"])
         e = FormulaEngine(SOURCE)
+        self.assertEqual(caps["limits"]["step"], 131_072)
         lo, hi = caps["minTimeMs"], caps["maxTimeMs"]
         for time in (lo, hi):
             self.assertEqual(e.history([dict(BARS[0], time=time)])[0]["time"], time)
@@ -101,6 +102,12 @@ class EngineTest(unittest.TestCase):
             with self.assertRaises(FormulaError) as err:
                 e.update(dict(BARS[0], time=time))
             self.assertEqual(err.exception.time, time)
+
+    def test_last_bar_allowance(self):
+        source = 'INDICATOR("Last", max_last_bar_steps:=32000000); Result:C;'
+        self.assertEqual(FormulaEngine(source).close(BARS[0])["values"], [10])
+        with self.assertRaises(FormulaError):
+            FormulaEngine(source.replace("32000000", "32000001"))
 
     def test_runtime_fault_and_recovery(self):
         src = 'IF C > 11 THEN runtime.error("range"); END;\nResult: C;'

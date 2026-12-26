@@ -243,7 +243,7 @@ impl Compiler<'_> {
         let base = self.binary_expr(BinaryOp::Mul, index, stride, span)?;
         let seq = self.emit_const(ordinal as f64, span)?;
         let raw = self.binary_expr(BinaryOp::Add, base, seq, span)?;
-        self.objects.constructors.push((raw, index, ordinal as u16));
+        self.objects.constructors.push((raw, index, ordinal as u32));
         let field = cmd.when;
         self.objects.event_regs.insert(field, raw);
         let gate = self.list_guard(span)?;
@@ -268,7 +268,7 @@ impl Compiler<'_> {
             self.capture_drawing(ordinal - 1, accepted, span)?;
         } else {
             self.objects.handle_fields.insert(id, field);
-            self.objects.issued.insert(field, ordinal as u16);
+            self.objects.issued.insert(field, ordinal as u32);
             self.objects.pending.push((field, id, span));
         }
         self.refresh_drawings(cmd, accepted, span)?;

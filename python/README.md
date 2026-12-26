@@ -4,14 +4,14 @@ Compile an indicator into a reusable Rust program and evaluate it on your own ca
 
 ## Install from a wheel
 
-Download [the Python bundle](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.2/Locus-Formula-Python.zip) and unzip it. In a fresh virtual environment, run these commands from the extracted directory to install the matching CPython wheel.
+Download [the Python bundle](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.3/Locus-Formula-Python.zip) and unzip it. In a fresh virtual environment, run these commands from the extracted directory to install the matching CPython wheel.
 
 ```sh
-python -m pip install --no-index --find-links . locus-formula==0.1.0a2
+python -m pip install --no-index --find-links . locus-formula==0.1.0a3
 python -c "from locus_formula import FormulaEngine; print(FormulaEngine('Mid:(H+L)/2;').history([(0, 10, 12, 8, 11, 1)]))"
 ```
 
-The bundle covers macOS arm64 and x86_64 and Linux x86_64 with glibc 2.35 or newer. Check the wheel tags against your interpreter and OS. For other targets use the [source release](https://github.com/HZXJason/Locus-Formula/releases/tag/v0.1.0-alpha.2). NumPy and pandas are optional and installed separately.
+The bundle covers macOS arm64 and x86_64 and Linux x86_64 with glibc 2.35 or newer. Check the wheel tags against your interpreter and OS. For other targets use the [source release](https://github.com/HZXJason/Locus-Formula/releases/tag/v0.1.0-alpha.3). NumPy and pandas are optional and installed separately.
 
 ## Build from source
 

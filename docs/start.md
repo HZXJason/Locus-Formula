@@ -1,6 +1,6 @@
 # Start with four candles
 
-Use the [GitHub release](https://github.com/HZXJason/Locus-Formula/releases/tag/v0.1.0-alpha.2) or a checkout of `v0.1.0-alpha.2`. This alpha ships through GitHub. See [NOTICE](../NOTICE) for the corresponding source. The examples use synthetic candles and run locally without an account.
+Use the [GitHub release](https://github.com/HZXJason/Locus-Formula/releases/tag/v0.1.0-alpha.3) or a checkout of `v0.1.0-alpha.3`. This alpha ships through GitHub. See [NOTICE](../NOTICE) for the corresponding source. The examples use synthetic candles and run locally without an account.
 
 | Goal | Requirements | First step |
 |---|---|---|

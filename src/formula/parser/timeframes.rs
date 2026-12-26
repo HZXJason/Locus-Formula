@@ -124,7 +124,7 @@ impl Compiler<'_> {
             return self.text_op(Op::FromSeconds, src, None, span);
         }
         let src = self.checked_scalar(name, Some(Scalar::Text), src, arg.span())?;
-        match self.ops[usize::from(src)] {
+        match self.ops[src as usize] {
             IrOp::Bar(BarField::Property(Property::Period)) => self.emit(current, span),
             IrOp::Bar(BarField::Property(Property::MainPeriod)) => {
                 self.emit(IrOp::Bar(BarField::Property(Property::MainSeconds)), span)

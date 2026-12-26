@@ -101,6 +101,9 @@ pub struct IndicatorHeader {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     /// Whether exceeding the loop budget should fail evaluation.
     pub strict_loop_budget: Option<bool>,
+    /// Total steps for eligible final-bar loops, including the ordinary allowance.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_last_bar_steps: Option<usize>,
     /// Declared maximum number of line objects.
     pub max_lines_count: usize,
     /// Declared maximum number of box objects.
@@ -166,6 +169,7 @@ impl IndicatorHeader {
             timeframe_gaps: None,
             dynamic_requests: None,
             strict_loop_budget: None,
+            max_last_bar_steps: None,
             max_lines_count: 50,
             max_boxes_count: 50,
             max_labels_count: 50,
@@ -228,6 +232,14 @@ impl IndicatorHeader {
                 "TIMEFRAME_GAPS" => out.timeframe_gaps = Some(flag(v, key)?),
                 "DYNAMIC_REQUESTS" => out.dynamic_requests = Some(flag(v, key)?),
                 "STRICT_LOOP_BUDGET" => out.strict_loop_budget = Some(flag(v, key)?),
+                "MAX_LAST_BAR_STEPS" => {
+                    out.max_last_bar_steps = Some(number(
+                        v,
+                        key,
+                        super::DEFAULT_LOOP_STEPS,
+                        super::MAX_LAST_BAR_STEPS,
+                    )?)
+                }
                 "MAX_BARS_BACK" => {
                     out.max_bars_back = Some(number(v, key, 1, MAX_FORMULA_HISTORY)?)
                 }

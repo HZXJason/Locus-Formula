@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.3](https://github.com/HZXJason/Locus-Formula/releases/tag/v0.1.0-alpha.3) • Larger studies and period boundaries
+
+- Raise the pre-optimization limit from 32,768 to 131,072 operations. Widen register and collection references so long programs can preserve map and slice history through live revisions. Implicit lower-timeframe buffers keep their previous size limits.
+- Add [`max_last_bar_steps`](docs/language.md#last-bar-loops) for eligible runtime loops. The default stays at one million steps.
+- End continuous intraday buckets at UTC midnight. Group multi-day bars by eligible dates within each year. Use `1w` to keep calendar-week semantics where you previously used `7d`. Recompute affected histories after upgrading. See the [worked example](docs/time-series.md#period-boundaries).
+- Low-level Rust users constructing `IndicatorHeader` literals should initialize `max_last_bar_steps` to `None` for default behavior. The `ObjectColumn` constructor ordinal and optional stride now use `u32`. Recompile clients. Python wheels use version `0.1.0a3`.
+
 ## 0.1.0-alpha.2 • First public alpha
 
 - Compile parameterized formulas once and create independent Rust streams for history, repeated previews, final closes and corrections.

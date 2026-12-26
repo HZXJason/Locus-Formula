@@ -12,12 +12,13 @@ The CLI opens explicit input paths, can create an explicitly requested new outpu
 
 | Layer | Defaults or ceilings |
 |---|---|
-| Front end | 256 KiB UTF-8 source, 4,096 statements, 48 expression levels, 16 block levels, 32,768 formula operations, 256 inputs, 255 declared output columns |
+| Front end | 256 KiB UTF-8 source, 4,096 statements, 48 expression levels, 16 block levels, 131,072 formula operations, 256 inputs, 255 declared output columns |
 | Iteration and history | Up to 4,096 static expansions or explicit loop limit, depending on construct. Window period up to 2,000, AVEDEV up to 500, history lag up to 10,000 |
-| Collections and drawings | List capacity 100,000, matrix 1,024 cells, 32 object pools, 500 per ordinary object kind, 100 polylines, 9 tables. Per-plan budgets can reject smaller combinations |
+| Runtime loops | 1,000,000 ordinary steps. An explicit [last-bar allowance](docs/language.md#last-bar-loops) can raise the total to 32,000,000 for eligible loops. A live revision can incur that cost again |
+| Collections and drawings | Up to 262,144 retained identities within the memory budget, list capacity 100,000, matrix 1,024 cells, 32 object pools, 500 per ordinary object kind, 100 polylines, 9 tables. Per-plan budgets can reject smaller combinations |
 | Dependencies | Up to 16 libraries per pinned closure, 16 inputs for the multi-series adapter, 64 event feeds. Resolve against an explicit host allowlist |
 | Memory | 240 MiB of accounted reservations shared across instances in a linked engine image. Host arrays, parser allocations, copies, response buffers and process overhead can exceed this amount |
-| Numeric adapter | 1,000,000 candles per history, 8,000,000 output cells, 32,768 optimized root instructions per step, 500,000,000 root credits per replay or between resets. Each live attempt after validation charges work even when stale |
+| Numeric adapter | 1,000,000 candles per history, 8,000,000 output cells, 131,072 optimized root instructions per step, 500,000,000 root credits per replay or between resets. Each live attempt after validation charges work even when stale |
 | CLI | 32 MiB OHLCV input, 100,000 bars, 32 KiB parameter JSON. Local Hub formula source has a separate 32 KiB ceiling and [stricter policy](docs/hub.md) |
 | Replay experiment | At most 4,096 bars, 1,000,000 output cells per matrix and 100,000,000 estimated root credits. The latter two limits also apply to CLI `run` |
 | Playground | Dedicated worker, cancellation and a five-second timer with restart. Browser scheduling can delay termination |

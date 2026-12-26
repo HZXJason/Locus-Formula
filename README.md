@@ -6,18 +6,20 @@
 
 Locus Formula is an embeddable Rust formula engine with native Python bindings, a JSON CLI and a WebAssembly Playground. Replay the same candles as a batch, as individual closes and as repeated updates to an open candle. See the first difference with its timestamp, output, expected value and actual value.
 
-**[0.1.0-alpha.2](https://github.com/HZXJason/Locus-Formula/releases/tag/v0.1.0-alpha.2)** · [Download Playground](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.2/Locus-Formula-Playground.zip) · [Python wheels](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.2/Locus-Formula-Python.zip) · [MPL-2.0](LICENSE)
+**[0.1.0-alpha.3](https://github.com/HZXJason/Locus-Formula/releases/tag/v0.1.0-alpha.3)** · [Download Playground](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.3/Locus-Formula-Playground.zip) · [Python wheels](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.3/Locus-Formula-Python.zip) · [MPL-2.0](LICENSE)
 
 Bring synthetic or authorized OHLCV. The engine has no data account, order routing or telemetry. Pine indicator support is partial. Review [execution limits](SECURITY.md) before accepting untrusted code.
 
+**New in alpha.3** · Compile up to 131,072 operations and [opt into extra loop steps](docs/language.md#last-bar-loops) on the last candle. If you used `7d` for a calendar week, switch to `1w`. See [clock examples](docs/time-series.md#period-boundaries) and the [changelog](CHANGELOG.md).
+
 ## Try the engine
 
-Unzip the [Playground](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.2/Locus-Formula-Playground.zip) and open `index.html` in a browser. Click **Preview → Update → Close bar → Verify**. The count stays at 96 during both previews. Candle 97 closes once. Compare your actual close with a fresh history, then choose **View evidence** or **Copy JSON**. The file runs offline. You can also [build it from source](docs/wasm.md).
+Unzip the [Playground](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.3/Locus-Formula-Playground.zip) and open `index.html` in a browser. Click **Preview → Update → Close bar → Verify**. The count stays at 96 during both previews. Candle 97 closes once. Compare your actual close with a fresh history, then choose **View evidence** or **Copy JSON**. The file runs offline. You can also [build it from source](docs/wasm.md).
 
 For the CLI, use Rust 1.100 or newer. The first compilation downloads dependencies if needed.
 
 ```sh
-git clone --branch v0.1.0-alpha.2 --depth 1 https://github.com/HZXJason/Locus-Formula.git
+git clone --branch v0.1.0-alpha.3 --depth 1 https://github.com/HZXJason/Locus-Formula.git
 cd Locus-Formula
 cargo run --locked --features cli -- verify examples/formulas/crossover.locus
 cargo run --locked --features cli -- run examples/basic.locus --input examples/bars.csv
@@ -76,7 +78,7 @@ To pin the alpha in a Rust application, add this dependency to `Cargo.toml`.
 
 ```toml
 [dependencies]
-locus-formula = { git = "https://github.com/HZXJason/Locus-Formula.git", tag = "v0.1.0-alpha.2" }
+locus-formula = { git = "https://github.com/HZXJason/Locus-Formula.git", tag = "v0.1.0-alpha.3" }
 ```
 
 For a sibling checkout, use `locus-formula = { path = "../Locus-Formula" }`. The default library build has no CLI or Python runtime requirement.

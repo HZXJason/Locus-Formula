@@ -447,7 +447,7 @@ impl Compiler<'_> {
                 continue;
             }
             let r = self.checked_scalar(label, Some(Scalar::Text), raw, loc)?;
-            match self.ops[usize::from(r)] {
+            match self.ops[r as usize] {
                 IrOp::Bar(BarField::Property(Property::Period)) if i == 0 => {}
                 IrOp::Bar(BarField::Property(Property::Timezone)) if i == 2 => {}
                 IrOp::Const(v) => {

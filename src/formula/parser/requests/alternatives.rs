@@ -127,7 +127,7 @@ impl Compiler<'_> {
         at: Span,
         paths: &mut ReadPaths,
     ) -> Result<Vec<Leaf>, FormulaError> {
-        let mut selected = vec![false; usize::from(root) + 1];
+        let mut selected = vec![false; root as usize + 1];
         let split = |c: &Self, i: usize| {
             let op = c.ops[i];
             // Resolve chart-only intervals and ticker substitutions once at
@@ -147,15 +147,15 @@ impl Compiler<'_> {
             }
         };
         let mut menus = std::collections::HashMap::new();
-        selected[usize::from(root)] = true;
+        selected[root as usize] = true;
         for i in (0..selected.len()).rev() {
             if !selected[i] {
                 continue;
             }
             if let Some((a, b)) = split(self, i) {
-                selected[usize::from(a)] = true;
+                selected[a as usize] = true;
                 if let Some(b) = b {
-                    selected[usize::from(b)] = true;
+                    selected[b as usize] = true;
                 }
                 continue;
             }
@@ -166,8 +166,8 @@ impl Compiler<'_> {
                 for leaf in menu {
                     // A seed or edit refers to an earlier SSA expression.
                     // STRSPLIT materializes fresh constants during planning.
-                    if usize::from(leaf.reg) < i {
-                        selected[usize::from(leaf.reg)] = true;
+                    if (leaf.reg as usize) < i {
+                        selected[leaf.reg as usize] = true;
                     }
                 }
             }
@@ -180,14 +180,14 @@ impl Compiler<'_> {
             let op = self.ops[i];
             let mut out: Vec<Leaf> = Vec::new();
             let mut add = |c: &Self, reg: Reg, selector: Selector| -> Result<(), FormulaError> {
-                let def = c.ops[usize::from(reg)];
+                let def = c.ops[reg as usize];
                 if matches!(def,IrOp::Const(v) if !v.value().is_finite()) {
                     return Ok(());
                 }
                 if let Some(old) = out.iter_mut().find(|v| {
                     v.reg == reg
                         || (matches!(def, IrOp::Const(_) | IrOp::Bar(_))
-                            && c.ops[usize::from(v.reg)] == def)
+                            && c.ops[v.reg as usize] == def)
                 }) {
                     if old.selector != selector {
                         old.selector = Selector::Any;
@@ -201,8 +201,8 @@ impl Compiler<'_> {
                 Ok(())
             };
             if let Some((a, b)) = split(self, i) {
-                let left = &values[usize::from(a)];
-                let right = b.map(|r| &values[usize::from(r)]);
+                let left = &values[a as usize];
+                let right = b.map(|r| &values[r as usize]);
                 if let Some((_, read)) = sampled(op) {
                     // The original SSA read remains the runtime guard. Only
                     // enumerate possible values here, leaving missing history
@@ -278,7 +278,7 @@ impl Compiler<'_> {
                 }
             } else if let Some(menu) = menus.remove(&i) {
                 for item in menu {
-                    let r = usize::from(item.reg);
+                    let r = item.reg as usize;
                     if r < i {
                         // The original write may be from an older bar.
                         // A predicate at the write site is not a current gate.

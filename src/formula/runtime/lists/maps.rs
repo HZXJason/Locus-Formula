@@ -48,7 +48,7 @@ pub(super) fn apply(
     edit: Edit,
     drops: &mut u32,
 ) -> f64 {
-    let [k, v] = roots.map(usize::from);
+    let [k, v] = roots.map(|id| id as usize);
     let (mut keys, mut values) = (rings[k], rings[v]);
     debug_assert_eq!(keys.len, values.len);
     debug_assert_eq!(keys.capacity, values.capacity);
@@ -62,11 +62,11 @@ pub(super) fn apply(
             &mut keys,
             &mut values,
             cells,
-            regs[usize::from(key)],
-            regs[usize::from(item)],
+            regs[key as usize],
+            regs[item as usize],
         )),
         Edit::Remove(key) => {
-            let Some(i) = keys.find_key(cells, regs[usize::from(key)]) else {
+            let Some(i) = keys.find_key(cells, regs[key as usize]) else {
                 return f64::NAN;
             };
             let previous = cells[values.base + i];
@@ -110,7 +110,7 @@ pub(super) fn apply(
         }
     };
     if let Edit::Put(key, _) = edit {
-        if result == 0. && regs[usize::from(key)].is_finite() {
+        if result == 0. && regs[key as usize].is_finite() {
             *drops += 1;
         }
     }

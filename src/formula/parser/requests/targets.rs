@@ -238,7 +238,7 @@ impl Compiler<'_> {
         let mut choices = Vec::new();
         for leaf in self.request_leaves(reg, at, paths)? {
             let r = leaf.reg;
-            let value = match self.ops[usize::from(r)] {
+            let value = match self.ops[r as usize] {
                 IrOp::Const(value) => {
                     let v = value.value();
                     if !v.is_finite() { continue; }

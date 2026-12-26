@@ -913,7 +913,7 @@ impl Compiler<'_> {
                     Binding::Map(map) => (map.keys, Some(map.values), "MAP"),
                     _ => unreachable!(),
                 };
-                let alias = self.is_view(root) || usize::from(root) < first_new_root;
+                let alias = self.is_view(root) || (root as usize) < first_new_root;
                 if alias && self.shared_calls.is_some() {
                     return Err(error(
                         span,
@@ -1018,7 +1018,7 @@ impl Compiler<'_> {
                 let guard = self.list_guard(slot.span)?;
                 let store =
                     self.edit_list(previous, super::lists::Change::Push(id), guard, slot.span)?;
-                if let IrOp::ListWrite { deferred, .. } = &mut self.ops[usize::from(store)] {
+                if let IrOp::ListWrite { deferred, .. } = &mut self.ops[store as usize] {
                     *deferred = true;
                 }
                 continue;

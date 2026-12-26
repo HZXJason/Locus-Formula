@@ -11,9 +11,20 @@ const source = 'N := INPUT(3, 2, 10, "Window"); AVG: MA(C, N); SPREAD: H-L;';
 const candles = [10, 12, 14, 13].map((close, i) =>
   ({ time: i * 60_000, open: close, high: close + 1, low: close - 1, close, volume: i }));
 
+test("last-bar step allowance is bounded and accepted by WASM", () => {
+  const source = 'INDICATOR("Last", max_last_bar_steps:=32000000); Result:C;';
+  assert.equal(validate(source).valid, true);
+  assert.equal(validate(source.replace("32000000", "32000001")).valid, false);
+  const engine = new FormulaEngine(source);
+  try {
+    assert.deepEqual(engine.close(candles[0]).values, [10]);
+  } finally { engine.dispose(); }
+});
+
 test("engine capabilities and one-based diagnostics", () => {
   const caps = capabilities();
   assert.equal(caps.language, "locus-v1");
+  assert.equal(caps.limits.step, 131_072);
   assert.equal(caps.sourceBytes, caps.source_bytes);
   assert.equal(caps.bufferBytes, caps.buffer_bytes);
   caps.limits.bars = 0;

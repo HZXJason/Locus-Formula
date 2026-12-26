@@ -120,7 +120,7 @@ impl Compiler<'_> {
                 && self
                     .lists
                     .seed_start
-                    .is_some_and(|first| usize::from(root) >= first))
+                    .is_some_and(|first| root as usize >= first))
     }
 
     pub(in crate::formula::parser) fn collection_type(&self, value: &Binding) -> Option<Shape> {

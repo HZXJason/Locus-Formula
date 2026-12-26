@@ -138,7 +138,7 @@ impl Compiler<'_> {
         // code removal and request projection therefore retain the same layout.
         self.emit(
             IrOp::Repeat(Repeat::Draw {
-                command: index as u16,
+                command: index as u32,
                 when,
                 fields: values.len() as u16,
                 line: span.line as u32,

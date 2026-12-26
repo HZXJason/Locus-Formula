@@ -131,7 +131,7 @@ pub(in crate::formula) fn receives(requests: &[crate::formula::request::Plan]) -
             !t.slots.is_empty()
                 || p.program.output_regs.iter().any(|&r| {
                     matches!(
-                        p.program.ops[usize::from(r)],
+                        p.program.ops[r as usize],
                         IrOp::ListQuery {
                             query: super::lists::queries::Query::Snapshot { text: true, .. },
                             ..
@@ -348,7 +348,7 @@ impl Op {
         registers: &[f64],
         read: impl Fn(f64) -> Option<&'a str>,
     ) -> Option<Value> {
-        self.run(x, y, |r| registers[usize::from(r)], read, &[])
+        self.run(x, y, |r| registers[r as usize], read, &[])
     }
 
     pub(in crate::formula) fn evaluate<'a>(
@@ -359,7 +359,7 @@ impl Op {
         plan: &Plan,
         registers: &[f64],
     ) -> Option<Value> {
-        self.run(x, y, |r| registers[usize::from(r)], read, &plan.patterns)
+        self.run(x, y, |r| registers[r as usize], read, &plan.patterns)
     }
 
     fn run<'a>(

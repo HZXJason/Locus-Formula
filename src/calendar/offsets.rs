@@ -2,6 +2,7 @@
 //! observed timestamps in the formula runtime. This module never sees prices.
 use super::{
     buckets::{bucket_start, next_bar_time, DAY_MS},
+    day_periods::DayCalendar,
     trading_day, us_close_hour,
 };
 use crate::model::{CustomTimeframeUnit, Market, SessionKind, Timeframe};
@@ -10,6 +11,27 @@ use chrono::{Months, NaiveDate, TimeZone, Utc};
 const MIN: i64 = 60_000;
 
 fn shift(start: i64, tf: Timeframe, steps: i32) -> Option<i64> {
+    if let Some(days) = tf.calendar_days().filter(|n| *n > 1) {
+        let date = Utc.timestamp_millis_opt(start).single()?.date_naive();
+        return Some(
+            DayCalendar::Continuous
+                .shift(date, days, steps)?
+                .and_hms_opt(0, 0, 0)?
+                .and_utc()
+                .timestamp_millis(),
+        );
+    }
+    let width = tf.duration_ms();
+    if (1..DAY_MS).contains(&width) {
+        let per_day = (DAY_MS + width - 1) / width;
+        let index = (start.rem_euclid(DAY_MS) / width).checked_add(i64::from(steps))?;
+        let day = start
+            .div_euclid(DAY_MS)
+            .checked_add(index.div_euclid(per_day))?;
+        return day
+            .checked_mul(DAY_MS)?
+            .checked_add(index.rem_euclid(per_day) * width);
+    }
     let n = match tf {
         Timeframe::Mo1 => 1,
         Timeframe::Custom(n, CustomTimeframeUnit::Month) => n,
@@ -41,6 +63,9 @@ fn adjacent(market: Market, mut date: NaiveDate, forward: bool) -> Option<NaiveD
 }
 
 fn grouped_date(market: Market, date: NaiveDate, tf: Timeframe, steps: i32) -> Option<NaiveDate> {
+    if let Some(days) = tf.calendar_days().filter(|n| *n > 1) {
+        return DayCalendar::Cash(market).shift(date, days, steps);
+    }
     let midnight = date.and_hms_opt(0, 0, 0)?.and_utc().timestamp_millis();
     let mut anchor = bucket_start(midnight, tf);
     let mut pending = steps.unsigned_abs();

@@ -5,7 +5,7 @@ use crate::formula::parser::lists::edits::Edit;
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Slice {
-    pub(super) parent: u16,
+    pub(super) parent: u32,
     from: usize,
     width: usize,
 }
@@ -17,7 +17,7 @@ impl Ring {
         let Some(s) = ring.slice else {
             return Some(ring);
         };
-        let mut src = *rings.get(usize::from(s.parent))?;
+        let mut src = *rings.get(s.parent as usize)?;
         if src.slice.is_some() || src.capacity == 0 {
             return None;
         }
@@ -30,7 +30,7 @@ impl Ring {
 
 impl Slice {
     const INVALID: Self = Self {
-        parent: u16::MAX,
+        parent: u32::MAX,
         from: 0,
         width: 0,
     };
@@ -51,7 +51,7 @@ impl Slice {
             }
             let (parent, offset) = rings[id]
                 .slice
-                .map_or((id as u16, 0), |s| (s.parent, s.from));
+                .map_or((id as u32, 0), |s| (s.parent, s.from));
             Some(Self {
                 parent,
                 from: offset + from,
@@ -70,7 +70,7 @@ impl Slice {
         regs: &[f64],
         text: &mut Frame<'_>,
     ) -> Option<f64> {
-        let read = |r: u16| regs[usize::from(r)];
+        let read = |r: u32| regs[r as usize];
         if let Change::Array(
             op @ (Edit::Slice { .. }
             | Edit::Set(..)
@@ -82,7 +82,7 @@ impl Slice {
             return edits::apply(rings, cells, regs, id, op, text);
         }
         let view = Ring::resolve(rings, id)?;
-        let root = usize::from(self.parent);
+        let root = self.parent as usize;
         if self.from > rings[root].len {
             return None;
         }

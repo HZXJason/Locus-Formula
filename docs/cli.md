@@ -137,7 +137,7 @@ Stdout contains one JSON object and a newline when no output file is requested. 
 ```json
 {
   "schema": 1,
-  "engineVersion": "0.1.0-alpha.2",
+  "engineVersion": "0.1.0-alpha.3",
   "success": false,
   "diagnostics": [
     {"severity": "error", "code": "UNKNOWN_FUNCTION", "message": "Unknown function 'MAA'", "line": 2, "column": 6}

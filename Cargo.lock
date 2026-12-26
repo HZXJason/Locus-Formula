@@ -138,7 +138,7 @@ checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
 
 [[package]]
 name = "locus-formula"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -153,7 +153,7 @@ dependencies = [
 
 [[package]]
 name = "locus-formula-python"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "locus-formula",
  "numpy",
@@ -164,7 +164,7 @@ dependencies = [
 
 [[package]]
 name = "locus-formula-web"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 dependencies = [
  "locus-formula",
  "serde_json",

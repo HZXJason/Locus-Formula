@@ -771,7 +771,7 @@ fn eval_op_immutable<R: Index<usize, Output = f64> + ?Sized>(
         },
         IrOp::Scan { src, .. } | IrOp::Store { src, .. } => regs[src as usize],
         IrOp::Bar(field) => bar_value(field, bar, event),
-        IrOp::Calendar(q) => q.eval(|r| regs[usize::from(r)], |_| None),
+        IrOp::Calendar(q) => q.eval(|r| regs[r as usize], |_| None),
         IrOp::Tr => {
             if let OpState::Tr { prev_close } = *state {
                 let hl = bar.high - bar.low;
@@ -2145,9 +2145,11 @@ impl FormulaStreamingIndicator {
             || !next.requests.is_empty()
             || self.bar_count != 0
             || next.bar_count != 0
+            // A joined plan has one shared budget and no source header.
+            || self.program.header.as_ref().is_some_and(|h| h.max_last_bar_steps.is_some())
+            || next.program.header.as_ref().is_some_and(|h| h.max_last_bar_steps.is_some())
             || self.needs_rows() != next.needs_rows()
-            || self.program.text_plan.is_some()
-            || next.program.text_plan.is_some()
+            || self.program.text_plan.is_some() || next.program.text_plan.is_some()
         {
             return None;
         }

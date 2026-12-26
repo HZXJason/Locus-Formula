@@ -6,9 +6,11 @@
 
 Rust、Python 原生扩展、命令行和浏览器 WebAssembly 共享计算逻辑。你提供 OHLCV、交易时钟和绘图界面。引擎可在本地运行，无需账号或桌面软件。
 
-**[0.1.0-alpha.2](https://github.com/HZXJason/Locus-Formula/releases/tag/v0.1.0-alpha.2)** · [下载离线体验](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.2/Locus-Formula-Playground.zip) · [Python 安装包](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.2/Locus-Formula-Python.zip) · [MPL-2.0](LICENSE)
+**[0.1.0-alpha.3](https://github.com/HZXJason/Locus-Formula/releases/tag/v0.1.0-alpha.3)** · [下载离线体验](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.3/Locus-Formula-Playground.zip) · [Python 安装包](https://github.com/HZXJason/Locus-Formula/releases/download/v0.1.0-alpha.3/Locus-Formula-Python.zip) · [MPL-2.0](LICENSE)
 
 请使用自有或已获授权的脚本及数据。
+
+**alpha.3 更新** · 编译上限提高到 131,072 条操作，支持为末根 K 线[单独设置循环预算](docs/language.md#last-bar-loops)。如果过去用 `7d` 表示自然周，请改用 `1w`。详见[周期边界示例](docs/time-series.md#period-boundaries)和[更新记录](CHANGELOG.md)。
 
 ## 快速体验
 
@@ -17,7 +19,7 @@ Rust、Python 原生扩展、命令行和浏览器 WebAssembly 共享计算逻�
 在仓库根目录使用 Rust 1.100 或更高版本。首次编译可能需要下载依赖。
 
 ```sh
-git clone --branch v0.1.0-alpha.2 --depth 1 https://github.com/HZXJason/Locus-Formula.git
+git clone --branch v0.1.0-alpha.3 --depth 1 https://github.com/HZXJason/Locus-Formula.git
 cd Locus-Formula
 cargo run --locked --features cli -- verify examples/formulas/crossover.locus
 cargo run --locked --features cli -- run examples/basic.locus --input examples/bars.csv

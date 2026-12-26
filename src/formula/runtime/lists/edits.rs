@@ -50,7 +50,7 @@ pub(super) fn apply(
     edit: Edit,
     text: &mut super::Frame<'_>,
 ) -> Option<f64> {
-    let read = |r: u16| regs[usize::from(r)];
+    let read = |r: u32| regs[r as usize];
     if let Edit::Transform {
         source,
         standardize,

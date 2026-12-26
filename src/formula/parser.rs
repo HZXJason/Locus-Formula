@@ -63,7 +63,9 @@ pub const MAX_FORMULA_SOURCE_BYTES: usize = 256 * 1024;
 /// Upper bound on statements in the parsed program.
 pub const MAX_FORMULA_STATEMENTS: usize = 4096;
 /// Pre-optimization instruction ceiling.
-pub const MAX_FORMULA_OPS: usize = 32_768;
+pub const MAX_FORMULA_OPS: usize = 131_072;
+pub(crate) const DEFAULT_LOOP_STEPS: usize = 1_000_000;
+pub(crate) const MAX_LAST_BAR_STEPS: usize = 32_000_000;
 // Compile-time expansion and call arity are independent of editor inputs
 // and of the number of registers an optimized program actually retains.
 const MAX_EXPANSIONS: usize = 4096;
@@ -2079,7 +2081,7 @@ fn merge_mods(base: &mut PlotStyleMods, extra: PlotStyleMods) -> Result<(), Form
 // Flat SSA IR & Compiler
 // ============================================================================
 
-pub(crate) type Reg = u16;
+pub(crate) type Reg = u32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub(crate) enum BarField {

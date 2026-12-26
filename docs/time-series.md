@@ -36,6 +36,14 @@ At 00:04 the parent is still open during the preview. The confirming minute clos
 
 Use the real trading calendar for breaks, holidays, early closes, DST and partial buckets. Fixed UTC division in this synthetic example assumes continuous minutes. A host must also check input completeness. Never make a future close visible because its bar **opened** earlier.
 
+## Period boundaries
+
+A continuous `7h` chart starts bars at 00:00, 07:00, 14:00 and 21:00 UTC. The last bar ends at midnight after three hours. For a bar starting at 21:00, `time_close` and `time("",bars_back:=-1)` both point to midnight. The next close is 07:00.
+
+For day units the built-in clock groups eligible dates from the first eligible date of each year. A continuous market counts every UTC date. A cash market counts trading dates from its calendar. The final group can be shorter. For example, on a continuous chart the `7d` period starting December 30, 2024 ends on January 1, 2025. The `1w` period starting on the same Monday ends on January 6. If you want weekly alignment, explicitly request `1w`. Rebuild stored buckets and replay affected histories when upgrading from alpha.2.
+
+The built-in calendars have limited holiday coverage. Check session boundaries against your input data, especially for exchange exceptions. A custom host supplying peer intervals remains responsible for their timestamps and publication times.
+
 ## Separate instruments
 
 Use [the peer example](../examples/peer.rs) to distinguish bar open, bar close and publication. A peer published 125 ms after a decision is unavailable at that decision. Duplicate observations are ignored. A later correction can affect subsequent decisions. A maximum age prevents silent use of a stale peer. Snapshot the publication timeline when comparing historical and live behavior.

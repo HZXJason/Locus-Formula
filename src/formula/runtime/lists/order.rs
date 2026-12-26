@@ -8,7 +8,7 @@ impl Key {
     pub(super) fn read(self, item: f64, rings: &[Ring], cells: &[f64]) -> f64 {
         match self.field {
             None => item,
-            Some((pool, offset)) => rings[usize::from(pool.root)]
+            Some((pool, offset)) => rings[pool.root as usize]
                 .field(item, offset)
                 .map_or(f64::NAN, |i| cells[i]),
         }

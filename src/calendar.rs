@@ -1,6 +1,8 @@
 //! Cash-equity dates in exchange local time. Unlisted weekdays still
 //! require provider evidence to skip. Future calendar estimates are marked below.
 pub mod buckets;
+/// Exchange-year boundaries for multi-day candles.
+pub mod day_periods;
 pub mod futures;
 pub(crate) mod offsets;
 
@@ -10,8 +12,9 @@ use chrono::{Datelike, NaiveDate};
 /// Test an exchange-local date against the built-in cash-market schedule.
 ///
 /// Crypto is continuous. Chinese holiday tables cover 2022–2027 (2027 provisional),
-/// US tables cover 2024–2027 and later US dates use recurring rules. For other years
-/// only weekends are excluded. Override estimates with the actual venue calendar.
+/// US tables cover 2024–2027. US dates from 1971 through 2023 and after 2027
+/// use recurring rules with selected historical closures. Outside these ranges
+/// only weekends are excluded. Check the actual venue calendar before use.
 pub fn trading_day(market: Market, date: NaiveDate) -> bool {
     if market == Market::Crypto {
         return true;
@@ -60,16 +63,36 @@ pub fn trading_day(market: Market, date: NaiveDate) -> bool {
             md,
             101 | 118 | 215 | 326 | 531 | 618 | 705 | 906 | 1125 | 1224
         ),
-        (Market::Us, 2028..) => {
+        // NYSE holiday history and special closings. The Monday observance
+        // rules for Washington's Birthday and Memorial Day began in 1971.
+        // https://www.ltadvisors.net/Info/research/closings.pdf
+        // https://ir.theice.com/press/news-details/2021/NYSE-Group-Announces-2022-2023-and-2024-Holiday-and-Early-Closings-Calendar/default.aspx
+        (Market::Us, year @ (1971..=2023 | 2028..)) => {
             let weekday = date.weekday();
             use chrono::Weekday::{Mon, Thu};
             observed(date, 101)
-                || observed(date, 619)
+                || (year >= 2022 && observed(date, 619))
                 || observed(date, 704)
                 || observed(date, 1225)
                 || good_friday(date)
-                || (weekday == Mon && matches!(md, 115..=121 | 215..=221 | 525..=531 | 901..=907))
+                || (weekday == Mon && year >= 1998 && (115..=121).contains(&md))
+                || (weekday == Mon && matches!(md, 215..=221 | 525..=531 | 901..=907))
                 || (weekday == Thu && (1122..=1128).contains(&md))
+                || matches!(
+                    (year, md),
+                    (1972, 1107 | 1228)
+                        | (1973, 125)
+                        | (1976, 1102)
+                        | (1977, 714)
+                        | (1980, 1104)
+                        | (1985, 927)
+                        | (1994, 427)
+                        | (2001, 911..=914)
+                        | (2004, 611)
+                        | (2007, 102)
+                        | (2012, 1029 | 1030)
+                        | (2018, 1205)
+                )
         }
         _ => false,
     }
@@ -240,7 +263,7 @@ pub fn us_close_hour(date: NaiveDate) -> u32 {
         | (2025, 703 | 1128 | 1224)
         | (2026, 1127 | 1224)
         | (2027, 1126) => 13,
-        (2028.., md)
+        (2021..=2023 | 2028.., md)
             if trading_day(Market::Us, date)
                 && (matches!(md, 703 | 1224)
                     || date.weekday() == chrono::Weekday::Fri && (1123..=1129).contains(&md)) =>

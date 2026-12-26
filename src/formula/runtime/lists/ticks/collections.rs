@@ -124,7 +124,7 @@ pub(super) struct Frame<'a> {
     pub(super) groups: &'a [Group],
     pub(super) rings: &'a [Ring],
     pub(super) cells: &'a [f64],
-    pub(super) moved: &'a mut [u16],
+    pub(super) moved: &'a mut [u32],
 }
 
 impl Frame<'_> {
@@ -173,12 +173,12 @@ impl Frame<'_> {
         } else if self.rings.get(id).is_some_and(|ring| {
             (ring.child_row || self.plan.fresh.get(id) == Some(&true)) && ring.capacity == g.width
         }) {
-            if self.moved[id] == u16::MAX {
+            if self.moved[id] == u32::MAX {
                 while lists[r.free].protected || lists[r.free].active {
                     r.free += 1;
                 }
                 lists[r.free].capture(self.rings[id], self.cells);
-                self.moved[id] = (g.start + r.free) as u16;
+                self.moved[id] = (g.start + r.free) as u32;
                 r.free += 1;
             }
             owner.replace(slot, self.moved[id]);

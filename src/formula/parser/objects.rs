@@ -54,8 +54,8 @@ pub(crate) const MAX_CHART_COLUMNS: usize = MAX_FORMULA_OUTPUTS;
 // Command indices are also carried in LFE1 loop events. Do not impose a
 // second, smaller command limit on programs that fit the instruction budget.
 pub(crate) const MAX_COMMANDS: usize = super::MAX_FORMULA_OPS;
-const _: () = assert!(MAX_COMMANDS <= u16::MAX as usize);
-const LEGACY_ID_STRIDE: u16 = 64;
+const _: () = assert!(MAX_COMMANDS <= u32::MAX as usize);
+const LEGACY_ID_STRIDE: u32 = 64;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
@@ -237,10 +237,10 @@ pub enum ObjectColumn {
         /// Output slot carrying the absolute bar index.
         base: usize,
         /// Constructor number within the bar's key range.
-        ordinal: u16,
+        ordinal: u32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         /// Number of keys reserved per bar. Older plans omit the field and use 64.
-        stride: Option<u16>,
+        stride: Option<u32>,
     },
     /// Decode one condition as zero or one. An unavailable mask or invalid bit yields NaN.
     Flag {
@@ -534,9 +534,9 @@ pub(super) struct Builder {
     synced_fills: HashMap<usize, [super::lists::ListRef; 2]>,
     event_regs: HashMap<usize, Reg>,
     handle_fields: HashMap<Reg, usize>,
-    issued: HashMap<usize, u16>,
+    issued: HashMap<usize, u32>,
     id_stride: Option<Reg>,
-    constructors: Vec<(Reg, Reg, u16)>,
+    constructors: Vec<(Reg, Reg, u32)>,
     repeated_ids: bool,
     enumerations: Vec<(Owners, Reg)>,
     fields: Vec<Vec<usize>>,
@@ -1375,14 +1375,28 @@ impl Compiler<'_> {
         if self.objects.repeated_ids {
             // Static programs keep their original compact bar/ordinal IDs.
             // A repeated constructor requires a common clock for every site.
+            // Every repeated issue spends a step. All other sites can issue
+            // at most once. Pick the stride once, before any projection, so
+            // history and realtime always use the same, disjoint ID ranges.
+            let steps = self
+                .header
+                .as_ref()
+                .and_then(|h| h.max_last_bar_steps)
+                .unwrap_or(super::DEFAULT_LOOP_STEPS);
+            let stride = (steps + self.objects.constructors.len() + 1).next_power_of_two();
+            const { assert!(super::MAX_LAST_BAR_STEPS + MAX_COMMANDS < (1 << 31)) };
             for &(raw, index, site) in &self.objects.constructors {
-                self.ops[usize::from(raw)] = IrOp::Repeat(super::Repeat::Issue { index, site });
+                self.ops[raw as usize] = IrOp::Repeat(super::Repeat::Issue {
+                    index,
+                    site,
+                    stride: stride as u32,
+                });
             }
             self.objects.issued.clear();
         } else if let Some(&(_, _, last)) = self.objects.constructors.last() {
             if last > LEGACY_ID_STRIDE {
                 let reg = self.objects.id_stride.expect("constructor stride");
-                self.ops[usize::from(reg)] = IrOp::Const(super::Literal::number(f64::from(last)));
+                self.ops[reg as usize] = IrOp::Const(super::Literal::number(f64::from(last)));
                 self.const_regs.insert(reg, f64::from(last));
                 stride = Some(last);
             }

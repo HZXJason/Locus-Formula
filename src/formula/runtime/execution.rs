@@ -141,9 +141,17 @@ impl super::FormulaStreamingIndicator {
         self.preview_phase(bar, phase)
     }
 
-    /// Only these two flags can differ between an interior history bar and
-    /// a confirmed history boundary. The latter also affects an open tail.
+    /// An expanded loop allowance implicitly reads islast, even if no
+    /// instruction in the source reads that flag. An open tail is different.
     pub fn uses_history_end(&self, closed_chart: bool) -> bool {
+        if closed_chart
+            && self
+                .lists
+                .as_ref()
+                .is_some_and(|b| !b.endpoint_loops.is_empty())
+        {
+            return true;
+        }
         self.program.ops.iter().any(|op| match op {
             super::IrOp::Bar(super::BarField::State(BarStatus::LastConfirmedHistory)) => true,
             super::IrOp::Bar(super::BarField::State(BarStatus::Last)) => closed_chart,

@@ -2,7 +2,7 @@
 //! and drawing queries) precede growable lists, maps and record pools. A record
 //! handle is a pool-relative offset, so growth cannot invalidate aliases.
 use super::{is_truthy, windows, FormulaStreamingIndicator, IndicatorPoint, IrOp};
-use crate::formula::parser::lists::{max_list_cells, Change, IndexKind, Kind};
+use crate::formula::parser::lists::{identity, max_list_cells, Change, IndexKind, Kind};
 use crate::formula::parser::RaiseReason;
 use crate::formula::request::{Export, ListEvent};
 use crate::model::Bar;
@@ -35,7 +35,7 @@ struct Session {
 pub(super) struct Ring {
     base: usize,
     // Private rings for child collection fields precede the archive.
-    child_base: u16,
+    child_base: u32,
     child_row: bool,
     capacity: usize,
     // Zero for fixed spans. For elastic rings capacity is the actual
@@ -75,7 +75,7 @@ impl Ring {
                     return;
                 }
                 let value = if let Some(shape) = shape {
-                    let id = usize::from(rings[root].child_base) + index;
+                    let id = rings[root].child_base as usize + index;
                     Self::import(rings, cells, id, ListEvent::Reset(shape));
                     id as f64
                 } else {
@@ -85,7 +85,7 @@ impl Ring {
             }
             ListEvent::ChildWrite(index, offset, value) => {
                 if index < rings[root].capacity {
-                    let id = usize::from(rings[root].child_base) + index;
+                    let id = rings[root].child_base as usize + index;
                     Self::import(rings, cells, id, ListEvent::Write(offset, value));
                 }
             }
@@ -372,7 +372,7 @@ impl Link {
                 ..
             } = *op
             {
-                let (parent, child) = (usize::from(list.root), usize::from(child));
+                let (parent, child) = (list.root as usize, child as usize);
                 debug_assert!(parent >= child);
                 links.push(Self {
                     parent,
@@ -434,6 +434,7 @@ impl Compact {
 
 #[derive(Debug, Clone)]
 pub(super) struct Bank {
+    pub(super) endpoint_loops: Box<[bool]>,
     pub(super) exports: Box<[Export]>,
     journal: repeat::Journal,
     compact: Compact,
@@ -488,7 +489,7 @@ impl Bank {
                         let rows = capacity / (width + 1);
                         ring.base = base;
                         ring.capacity = rows;
-                        ring.child_base = (child_start + child_rings.len()) as u16;
+                        ring.child_base = (child_start + child_rings.len()) as u32;
                         child_rings.extend((0..rows).map(|i| Ring {
                             base: base + rows + i * width,
                             capacity: width,
@@ -499,7 +500,7 @@ impl Bank {
                         continue;
                     }
                     Kind::ChildRecords { width, pool, .. } => {
-                        let pool = usize::from(pool);
+                        let pool = pool as usize;
                         let IrOp::List {
                             kind: Kind::Records { width: fields, .. },
                             ..
@@ -508,7 +509,7 @@ impl Bank {
                             unreachable!("intrabar record pool")
                         };
                         ring.capacity = capacity / width;
-                        ring.child_base = (child_start + child_rings.len()) as u16;
+                        ring.child_base = (child_start + child_rings.len()) as u32;
                         for offset in (0..capacity).step_by(width) {
                             roots.push(Roots {
                                 list: child_start + child_rings.len(),
@@ -573,6 +574,7 @@ impl Bank {
         let ticks = Pending::new(ops, &rings, &pools, &links, &history);
         let cells = growth.storage(base);
         Some(Self {
+            endpoint_loops: crate::formula::optimizer::endpoint_loops(program),
             exports: (0..program.output_regs.len())
                 .filter_map(|i| Export::at(program, i))
                 .collect(),
@@ -735,10 +737,10 @@ impl Bank {
 
 // A concrete site's SSA value is its final register index. Views return
 // the same index after remapping, linking, or narrowing to an output subset.
-// Each index fits in a u16, so two MAP components fit exactly in f64.
+// MAP components use the checked 26-bit identity encoding, independently of Reg.
 #[inline]
-fn address(root: u16, regs: &[f64]) -> Option<usize> {
-    let id = regs[usize::from(root)];
+fn address(root: u32, regs: &[f64]) -> Option<usize> {
+    let id = regs[root as usize];
     id.is_finite().then_some(id as usize)
 }
 
@@ -781,9 +783,9 @@ fn evaluate(
             column,
             ..
         } => {
-            if when.is_none_or(|r| is_truthy(regs[usize::from(r)])) {
+            if when.is_none_or(|r| is_truthy(regs[r as usize])) {
                 if let Some(keys) = text.discovery_keys.take() {
-                    let interval = regs[usize::from(period)];
+                    let interval = regs[period as usize];
                     let numeric;
                     let period = if minutes && interval.is_finite() {
                         numeric = interval.to_string();
@@ -796,9 +798,9 @@ fn evaluate(
                     // Absent currency means no conversion. An explicit but
                     // missing series value must skip this observation entirely.
                     let dest =
-                        currency.map_or(Some(None), |r| text.read(regs[usize::from(r)]).map(Some));
+                        currency.map_or(Some(None), |r| text.read(regs[r as usize]).map(Some));
                     if let (Some(name), Some(tf), Some(code)) =
-                        (text.read(regs[usize::from(symbol)]), period, dest)
+                        (text.read(regs[symbol as usize]), period, dest)
                     {
                         if let Err(message) = super::super::request::discovery::observe(
                             &mut keys[usize::from(site)],
@@ -823,7 +825,7 @@ fn evaluate(
             column,
             ..
         } => {
-            if when.is_none_or(|r| is_truthy(regs[usize::from(r)])) {
+            if when.is_none_or(|r| is_truthy(regs[r as usize])) {
                 if kind == super::super::request::Check::Target {
                     text.fault = text
                         .request_failures
@@ -841,9 +843,9 @@ fn evaluate(
             when,
             message,
         } => {
-            if when.is_none_or(|r| is_truthy(regs[usize::from(r)])) {
+            if when.is_none_or(|r| is_truthy(regs[r as usize])) {
                 if let Some(events) = text.events.take() {
-                    if let Some(msg) = text.read(regs[usize::from(message)]) {
+                    if let Some(msg) = text.read(regs[message as usize]) {
                         events.emit(site, msg);
                     }
                     text.events = Some(events);
@@ -858,15 +860,15 @@ fn evaluate(
             column,
             ..
         } => {
-            if when.is_none_or(|r| is_truthy(regs[usize::from(r)])) {
+            if when.is_none_or(|r| is_truthy(regs[r as usize])) {
                 let message = match reason {
-                    RaiseReason::Message(message) => text
-                        .read(regs[usize::from(message)])
-                        .unwrap_or("runtime.error"),
+                    RaiseReason::Message(message) => {
+                        text.read(regs[message as usize]).unwrap_or("runtime.error")
+                    }
                     RaiseReason::Index { list, index, kind } => {
                         if address(list.root, regs)
                             .and_then(|r| Ring::resolve(rings, r))
-                            .is_some_and(|ring| ring.accepts_index(regs[usize::from(index)], kind))
+                            .is_some_and(|ring| ring.accepts_index(regs[index as usize], kind))
                         {
                             return Some(f64::NAN);
                         }
@@ -877,33 +879,30 @@ fn evaluate(
             }
             Some(f64::NAN)
         }
-        IrOp::Calendar(q) => Some(q.eval(|r| regs[usize::from(r)], |id| text.read(id))),
+        IrOp::Calendar(q) => Some(q.eval(|r| regs[r as usize], |id| text.read(id))),
         IrOp::Text { op, src, arg } => {
             Some(text.eval(op, regs[src as usize], arg.map(|r| regs[r as usize]), regs))
         }
         IrOp::List {
             kind: Kind::MapId(keys, values),
             ..
-        } => Some(regs[usize::from(keys)] + regs[usize::from(values)] * 65536.),
+        } => Some(identity::encode_map(
+            regs[keys as usize],
+            regs[values as usize],
+        )),
         IrOp::List {
             kind: Kind::View { src, high },
             ..
         } => {
-            let id = regs[usize::from(src)];
-            Some(if !id.is_finite() {
-                f64::NAN
-            } else if high {
-                f64::from((id as u32) >> 16)
-            } else {
-                f64::from((id as u32) & 0xffff)
-            })
+            let id = regs[src as usize];
+            Some(identity::decode_map(id, high).map_or(f64::NAN, f64::from))
         }
         IrOp::List {
             kind: Kind::ChildRecords { index, .. },
             ..
         } => {
             let bank = rings[regs.len()];
-            let i = regs[usize::from(index)];
+            let i = regs[index as usize];
             Some(if i >= 0. && i < bank.capacity as f64 {
                 f64::from(bank.child_base) + i
             } else {
@@ -929,7 +928,7 @@ fn evaluate(
         ),
         IrOp::ListFind { list, key } => Some(
             address(list.root, regs)
-                .and_then(|r| rings[r].find_key(cells, regs[usize::from(key)]))
+                .and_then(|r| rings[r].find_key(cells, regs[key as usize]))
                 .map_or(f64::NAN, |i| i as f64),
         ),
         IrOp::ListWrite {
@@ -942,7 +941,7 @@ fn evaluate(
                 let Some(root) = address(list.root, regs) else {
                     return Some(f64::NAN);
                 };
-                let owner = rings[root].slice.map_or(root, |s| usize::from(s.parent));
+                let owner = rings[root].slice.map_or(root, |s| s.parent as usize);
                 if owner < rings.len() && rings[owner].limit > 0 {
                     use crate::formula::parser::lists::edits::Edit;
                     let ring = rings[owner];
@@ -952,7 +951,7 @@ fn evaluate(
                             ring.len + 1
                         }
                         Change::Initialize(size, _) => {
-                            (regs[usize::from(size)] as usize).min(ring.limit)
+                            (regs[size as usize] as usize).min(ring.limit)
                         }
                         Change::Array(Edit::Concat(other)) => {
                             ring.len
@@ -997,7 +996,7 @@ fn evaluate(
                     );
                 }
                 if let Change::Matrix(edit) = change {
-                    return Some(matrices::apply(rings, cells, regs, root as u16, edit, text));
+                    return Some(matrices::apply(rings, cells, regs, root as u32, edit, text));
                 }
                 if let Change::Map { values, edit } = change {
                     let Some(v) = address(values.root, regs) else {
@@ -1007,19 +1006,19 @@ fn evaluate(
                         rings,
                         cells,
                         regs,
-                        [root as u16, v as u16],
+                        [root as u32, v as u32],
                         edit,
                         &mut text.diagnostics.map_capacity_drops,
                     ));
                 }
                 if let Change::DrawingKeys { source, reset } = change {
-                    let drawings = rings[usize::from(source.root)];
+                    let drawings = rings[source.root as usize];
                     rings[root].merge_drawing_keys(cells, drawings, reset);
                     return Some(f64::NAN);
                 }
                 if let Change::RetainFills { sources, merged } = change {
-                    let parents = sources.map(|s| rings[usize::from(s.root)]);
-                    rings[usize::from(list.root)].retain_fills(cells, parents, merged);
+                    let parents = sources.map(|s| rings[s.root as usize]);
+                    rings[list.root as usize].retain_fills(cells, parents, merged);
                     return Some(f64::NAN);
                 }
                 if let Change::CopyList(source) = change {
@@ -1116,6 +1115,8 @@ impl FormulaStreamingIndicator {
         cells.restore(&bank.cells);
         let clock = Clock {
             times: &bank.timeline,
+            endpoint_loops: &bank.endpoint_loops,
+            loop_steps: repeat::loop_steps(&self.program, event),
             time: bar.time,
             index: self.bar_count,
         };
@@ -1228,6 +1229,8 @@ impl FormulaStreamingIndicator {
             .extend(self.requests.iter().filter_map(|s| s.fault.clone()));
         let clock = Clock {
             times: &bank.timeline,
+            endpoint_loops: &bank.endpoint_loops,
+            loop_steps: repeat::loop_steps(&self.program, event),
             time: bar.time,
             index: self.bar_count,
         };
